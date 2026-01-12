@@ -1,0 +1,171 @@
+<!-- quizzes.component.html -->
+<div class="quiz-generator-container">
+  <header class="quiz-generator-header">
+    <h1><i class="fas fa-brain"></i> AI Quiz Generator</h1>
+    <p>Create customized programming quizzes automatically using AI</p>
+  </header>
+
+
+
+  <!-- Auto Generation Section -->
+  <section *ngIf="creationMode === 'auto'" class="generator-controls card">
+    <h2>Auto Quiz Configuration</h2>
+
+    <div class="control-grid">
+      <div class="form-group">
+        <label for="languageSelect">
+          <i class="fas fa-code"></i> Programming Language
+        </label>
+        <div class="select-wrapper">
+          <select id="languageSelect" [(ngModel)]="selectedLanguage" class="form-control"
+            aria-label="Select programming language">
+            <option *ngFor="let lang of languageOptions" [value]="lang.value">
+              {{lang.icon}} {{lang.label}}
+            </option>
+          </select>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="complexitySelect">
+          <i class="fas fa-chart-line"></i> Complexity Level
+        </label>
+        <div class="select-wrapper">
+          <select id="complexitySelect" [(ngModel)]="selectedComplexity" class="form-control"
+            aria-label="Select quiz complexity">
+            <option *ngFor="let comp of complexityOptions" [value]="comp.value">
+              {{comp.icon}} {{comp.label}}
+            </option>
+          </select>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="topicInput">
+          <i class="fas fa-tag"></i> Topic
+        </label>
+        <div class="input-wrapper">
+          <input type="text" id="topicInput" [(ngModel)]="selectedTopic" class="form-control"
+            placeholder="e.g., Functions, Loops, OOP" aria-label="Enter quiz topic" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="questionCount">
+          <i class="fas fa-list-ol"></i> Number of Questions
+        </label>
+        <div class="input-wrapper">
+          <input type="number" id="questionCount" [(ngModel)]="numberOfMCQS" class="form-control" min="1" max="50"
+            aria-label="Number of questions" />
+        </div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-generate" (click)="generateQuiz()">
+        <i class="fas fa-magic"></i> Generate Quiz Automatically
+      </button>
+      <button class="btn btn-clear" (click)="clearForm()">
+        <i class="fas fa-trash"></i> Clear
+      </button>
+
+      <!-- <button class="btn btn-primary" (click)="openAssignmentModal()">
+        <i class="fas fa-paper-plane"></i> Assign Quiz
+      </button> -->
+    </div>
+  </section>
+
+
+
+  <section *ngIf="loading" class="loading-state card">
+    <div class="spinner-container">
+      <div class="spinner"></div>
+      <h3>
+        <span *ngIf="creationMode === 'auto'">Generating your quiz...</span>
+        <span *ngIf="creationMode === 'manual'">Processing your content...</span>
+      </h3>
+      <p>This may take a few moments</p>
+    </div>
+  </section>
+
+  <!-- QUIZ RESULTS SECTION - MAKE SURE THIS IS ONLY ONCE -->
+  <!-- QUIZ RESULTS SECTION -->
+  <section *ngIf="generatedQuiz.length > 0" class="quiz-results">
+    <div class="results-header">
+      <h2>
+        <span *ngIf="creationMode === 'auto'">Generated Quiz: {{selectedTopic || 'General'}}
+          {{selectedLanguage.toUpperCase()}}</span>
+        <span *ngIf="creationMode === 'manual'">Created Quiz from {{uploadedFileName || 'Text Input'}}</span>
+      </h2>
+      <div class="results-actions">
+        <!-- ADD THE ASSIGN QUIZ BUTTON HERE -->
+        <button class="btn btn-primary" (click)="openAssignmentModal()">
+          <i class="fas fa-paper-plane"></i> Assign Quiz
+        </button>
+        <button class="btn btn-secondary" (click)="toggleAnswers()">
+          <i class="fas" [class.fa-eye]="!showAnswers" [class.fa-eye-slash]="showAnswers"></i>
+          {{showAnswers ? 'Hide' : 'Show'}} Answers
+        </button>
+        <button class="btn btn-secondary" (click)="downloadQuiz()">
+          <i class="fas fa-download"></i> Download
+        </button>
+        <button class="btn btn-secondary" (click)="printQuiz()">
+          <i class="fas fa-print"></i> Print
+        </button>
+      </div>
+    </div>
+
+    <div class="quiz-questions">
+      <div *ngFor="let question of generatedQuiz; let i = index" class="question-card card">
+        <div class="question-header">
+          <span class="question-number">Q{{i+1}}</span>
+          <span class="complexity-badge" [class]="selectedComplexity" *ngIf="creationMode === 'auto'">
+            {{selectedComplexity}}
+          </span>
+        </div>
+
+        <h3 class="question-text">{{question?.question || 'Question not available'}}</h3>
+
+        <ul class="options-list" *ngIf="question?.options && question.options.length > 0">
+          <li *ngFor="let option of question.options; let j = index"
+            [class.correct]="showAnswers && option === question.correctOption"
+            [class.incorrect]="showAnswers && option !== question.correctOption">
+            <!-- <span class="option-letter">{{String.fromCharCode(65 + j)}}</span> -->
+            <span class="option-text">{{option}}</span>
+            <span *ngIf="showAnswers && option === question.correctOption" class="correct-indicator">
+              <i class="fas fa-check"></i> Correct Answer
+            </span>
+          </li>
+        </ul>
+
+        <div *ngIf="showAnswers" class="explanation">
+          <h4>Correct Answer:</h4>
+          <p>{{question?.correctOption || 'Not specified'}}</p>
+          <div *ngIf="question?.explanation">
+            <h4>Explanation:</h4>
+            <p>{{question.explanation}}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </section>
+
+  <section *ngIf="errorMessage" class="error-state card">
+    <div class="error-icon">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <h3>Something went wrong</h3>
+    <p class="error-message">{{errorMessage}}</p>
+    <button class="btn btn-retry" (click)="generateQuiz()">
+      <i class="fas fa-redo"></i> Try Again
+    </button>
+  </section>
+</div>
+
+<!-- Add this at the end of your file, before the closing div -->
+<app-quiz-popup *ngIf="showQuizPopup" (quizCreated)="onQuizCreated($event)" (closed)="onPopupClosed()">
+</app-quiz-popup>

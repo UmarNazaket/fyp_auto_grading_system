@@ -1,0 +1,341 @@
+<!-- student-feedback.component.html -->
+<div class="student-feedback-container">
+  <!-- Header -->
+  <div class="feedback-header">
+    <h1><i class="fas fa-comment-alt"></i> Quiz Feedback & Results</h1>
+    <p>Review your quiz performance and teacher feedback</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading your quiz results...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="errorMessage" class="error-state">
+    <div class="error-icon">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <h3>Unable to Load Results</h3>
+    <p>{{errorMessage}}</p>
+    <button class="btn-retry" (click)="loadStudentFeedback()">Try Again</button>
+  </div>
+
+  <!-- No Quizzes State -->
+  <div *ngIf="!isLoading && !errorMessage && quizAttempts.length === 0" class="empty-state">
+    <div class="empty-icon">
+      <i class="fas fa-clipboard-check"></i>
+    </div>
+    <h3>No Quiz Results Available</h3>
+    <p>You haven't submitted any quizzes yet, or your submissions are still being graded.</p>
+    <button class="btn-primary" routerLink="/student-quizzes">Take a Quiz</button>
+  </div>
+
+  <!-- Quiz Results List -->
+  <div *ngIf="!isLoading && quizAttempts.length > 0" class="quiz-results-section">
+    <div class="section-header">
+      <h2>Your Submitted Quizzes</h2>
+      <div class="results-summary">
+        <span class="summary-item">
+          <strong>{{getGradedCount()}}</strong> Graded
+        </span>
+        <span class="summary-item">
+          <strong>{{getAverageScore()}}%</strong> Average
+        </span>
+      </div>
+    </div>
+
+    <div class="quiz-list">
+      <div *ngFor="let quiz of quizAttempts" class="quiz-card" [class.has-feedback]="quiz.feedback">
+        <div class="quiz-header">
+          <div class="quiz-info">
+            <h3>{{quiz.quiz_title}}</h3>
+            <div class="quiz-meta">
+              <span class="meta-item">
+                <i class="fas fa-calendar"></i>
+                Submitted: {{quiz.submitted_at | date:'mediumDate'}}
+              </span>
+              <span class="meta-item">
+                <i class="fas fa-clock"></i>
+                Time: {{quiz.submitted_at | date:'shortTime'}}
+              </span>
+              <span *ngIf="quiz.feedback?.feedback_date" class="meta-item">
+                <i class="fas fa-check-circle"></i>
+                Graded: {{quiz.feedback?.feedback_date | date:'mediumDate'}}
+              </span>
+            </div>
+          </div>
+          <div class="quiz-score">
+            <div class="score-circle" [class]="getScoreClass(quiz.score)">
+              <span class="score-value">{{quiz.score}}%</span>
+            </div>
+            <div class="score-status">
+              <span [class]="getStatusClass(quiz.status)">{{quiz.status | titlecase}}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Details -->
+        <div class="quiz-details">
+          <div class="detail-row">
+            <div class="detail-item">
+              <label>Total Questions:</label>
+              <span>{{quiz.total_questions}}</span>
+            </div>
+            <div class="detail-item">
+              <label>Correct Answers:</label>
+              <span>{{quiz.correct_answers}}</span>
+            </div>
+            <div class="detail-item">
+              <label>Time Spent:</label>
+              <span>{{quiz.time_spent}} minutes</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Feedback Section -->
+        <div *ngIf="quiz.feedback && quiz.status === 'graded'" class="feedback-section">
+          <div class="feedback-header">
+            <h4><i class="fas fa-chalkboard-teacher"></i> Teacher Feedback</h4>
+            <span class="feedback-date">Provided by {{quiz.feedback.teacher_name}} on {{quiz.feedback.feedback_date |
+              date:'mediumDate'}}</span>
+          </div>
+
+          <div class="feedback-content">
+            <!-- Overall Comments -->
+            <div *ngIf="quiz.feedback.overall_comments" class="feedback-item overall-comments">
+              <div class="feedback-label">
+                <i class="fas fa-star"></i>
+                Overall Assessment
+              </div>
+              <div class="feedback-text">{{quiz.feedback.overall_comments}}</div>
+            </div>
+
+            <!-- Strengths -->
+            <div *ngIf="quiz.feedback.strengths && quiz.feedback.strengths.length > 0" class="feedback-item strengths">
+              <div class="feedback-label">
+                <i class="fas fa-check-circle"></i>
+                Strengths
+              </div>
+              <ul class="feedback-list">
+                <li *ngFor="let strength of quiz.feedback.strengths">{{strength}}</li>
+              </ul>
+            </div>
+
+            <!-- Areas for Improvement -->
+            <div *ngIf="quiz.feedback.areas_for_improvement && quiz.feedback.areas_for_improvement.length > 0"
+              class="feedback-item improvements">
+              <div class="feedback-label">
+                <i class="fas fa-lightbulb"></i>
+                Areas for Improvement
+              </div>
+              <ul class="feedback-list">
+                <li *ngFor="let area of quiz.feedback.areas_for_improvement">{{area}}</li>
+              </ul>
+            </div>
+
+            <!-- Question-specific Feedback -->
+            <div *ngIf="quiz.feedback.question_feedback && quiz.feedback.question_feedback.length > 0"
+              class="feedback-item question-feedback">
+              <div class="feedback-label">
+                <i class="fas fa-question-circle"></i>
+                Question-specific Feedback
+              </div>
+              <div class="question-feedback-list">
+                <div *ngFor="let qFeedback of quiz.feedback.question_feedback; let i = index"
+                  class="question-feedback-item">
+                  <div class="question-header">
+                    <span class="question-number">Q{{i + 1}}:</span>
+                    <span class="question-text">{{qFeedback.question_text}}</span>
+                    <span class="question-status"
+                      [class]="qFeedback.student_answer === qFeedback.correct_answer ? 'correct' : 'incorrect'">
+                      {{qFeedback.student_answer === qFeedback.correct_answer ? 'Correct' : 'Incorrect'}}
+                    </span>
+                  </div>
+                  <div class="feedback-container" *ngIf="!isLoading && qFeedback.feedback && qFeedback.quizResult">
+                    <div class="feedback-header">
+                      <h2>Quiz Feedback: {{ qFeedback.quiz_title }}</h2>
+                      <div class="quiz-summary">
+                        <div class="score-card">
+                          <div class="score">{{ qFeedback.quizResult.percentage | number:'1.0-0' }}%</div>
+                          <div class="score-label">Score</div>
+                        </div>
+                        <div class="stats">
+                          <div class="stat-item">
+                            <span class="stat-value">{{ qFeedback.quizResult.correct_answers }}</span>
+                            <span class="stat-label">Correct</span>
+                          </div>
+                          <div class="stat-item">
+                            <span class="stat-value">{{ qFeedback.quizResult.total_questions -
+                              qFeedback.quizResult.correct_answers - (qFeedback.quizResult.incorrect_answers || 0)
+                              }}</span>
+                            <span class="stat-label">Unanswered</span>
+                          </div>
+                          <div class="stat-item" *ngIf="qFeedback.quizResult.incorrect_answers !== undefined">
+                            <span class="stat-value">{{ qFeedback.quizResult.incorrect_answers || 0 }}</span>
+                            <span class="stat-label">Incorrect</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="feedback-questions">
+                      <div *ngFor="let question of qFeedback.feedback.questions; let j = index"
+                        class="question-container">
+                        <div class="question-header">
+                          <h3>Question {{ j + 1 }}</h3>
+                          <span class="points">{{ question.marks || 1 }} {{ (question.marks || 1) === 1 ? 'point' :
+                            'points' }}</span>
+                        </div>
+
+                        <div class="question-text" [innerHTML]="question.question_text"></div>
+
+                        <div class="options">
+                          <div *ngFor="let option of question.options; let k = index" class="option"
+                            [class.correct]="option.is_correct"
+                            [class.incorrect]="option.id === question.selected_option_id && !option.is_correct">
+                            <div class="option-content">
+                              <span class="option-letter">{{ getOptionLetter(k) }}</span>
+                              <span class="option-text" [innerHTML]="option.option_text"></span>
+                            </div>
+                            <span *ngIf="option.is_correct" class="correct-icon">✓</span>
+                            <span *ngIf="option.id === question.selected_option_id && !option.is_correct"
+                              class="incorrect-icon">✗</span>
+                          </div>
+                        </div>
+
+                        <div *ngIf="question.feedback" class="feedback-text">
+                          <strong>Feedback:</strong> {{ question.feedback }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="actions">
+                      <button class="btn btn-primary" (click)="router.navigate(['/student/quiz-history'])">
+                        Back to Quiz History
+                      </button>
+                    </div>
+                  </div>
+
+                  <div *ngIf="qFeedback.feedback" class="question-comment">
+                    {{qFeedback.feedback}}
+                  </div>
+                  <div *ngIf="qFeedback.correct_answer" class="correct-answer">
+                    <strong>Correct answer:</strong> {{qFeedback.correct_answer}}
+                  </div>
+                  <div *ngIf="qFeedback.student_answer" class="student-answer">
+                    <strong>Your answer:</strong> {{qFeedback.student_answer}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Suggestions -->
+            <div *ngIf="quiz.feedback.suggestions && quiz.feedback.suggestions.length > 0"
+              class="feedback-item suggestions">
+              <div class="feedback-label">
+                <i class="fas fa-book"></i>
+                Study Suggestions
+              </div>
+              <ul class="feedback-list">
+                <li *ngFor="let suggestion of quiz.feedback.suggestions">{{suggestion}}</li>
+              </ul>
+            </div>
+
+            <!-- Rating -->
+            <div *ngIf="quiz.feedback.rating" class="feedback-item rating">
+              <div class="feedback-label">
+                <i class="fas fa-chart-bar"></i>
+                Performance Rating
+              </div>
+              <div class="rating-stars">
+                <span *ngFor="let star of [1,2,3,4,5]" [class.filled]="star <= quiz.feedback.rating" class="star">
+                  ★
+                </span>
+                <span class="rating-text">({{quiz.feedback.rating}}/5)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pending Grading Message -->
+        <div *ngIf="quiz.status === 'submitted' && !quiz.feedback" class="pending-feedback">
+          <div class="pending-icon">
+            <i class="fas fa-hourglass-half"></i>
+          </div>
+          <div class="pending-message">
+            <h4>Awaiting Teacher Feedback</h4>
+            <p>Your quiz has been submitted and is waiting for the teacher to provide feedback.</p>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="quiz-actions">
+          <button class="btn-outline" (click)="viewQuizDetails(quiz.attempt_id)">
+            <i class="fas fa-eye"></i> View Details
+          </button>
+          <button *ngIf="quiz.feedback" class="btn-primary" (click)="downloadFeedback(quiz)">
+            <i class="fas fa-download"></i> Download Feedback
+          </button>
+          <button *ngIf="canRetake(quiz)" class="btn-success" (click)="retakeQuiz(quiz.quiz_id)">
+            <i class="fas fa-redo"></i> Retake Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Section -->
+  <div *ngIf="!isLoading && quizAttempts.length > 0" class="statistics-section">
+    <h2>Your Progress Overview</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon primary">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Average Score</h3>
+          <p class="stat-value">{{getAverageScore()}}%</p>
+          <span class="stat-trend" [class]="getTrendClass()">
+            <i class="fas" [class.fa-arrow-up]="isTrendPositive()" [class.fa-arrow-down]="!isTrendPositive()"></i>
+            {{getTrendPercentage()}}%
+          </span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon success">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Quizzes Graded</h3>
+          <p class="stat-value">{{getGradedCount()}}</p>
+          <span class="stat-label">out of {{quizAttempts.length}} total</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon warning">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Pending Feedback</h3>
+          <p class="stat-value">{{getPendingCount()}}</p>
+          <span class="stat-label">awaiting teacher review</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon info">
+          <i class="fas fa-trophy"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Best Score</h3>
+          <p class="stat-value">{{getBestScore()}}%</p>
+          <span class="stat-label">your highest achievement</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

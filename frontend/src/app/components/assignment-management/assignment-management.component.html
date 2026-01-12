@@ -1,0 +1,451 @@
+<!-- assignment-management.component.html -->
+<div class="assignment-management">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-tasks"></i>
+        Assignment Management
+      </h1>
+      <p>Create and manage assignments for your classes</p>
+    </div>
+    <button class="btn-back" routerLink="/teacher-dashboard">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </button>
+  </div>
+
+  <!-- Assignment Generation Options -->
+  <div class="generation-options">
+    <div class="option-card manual-option">
+      <div class="option-icon">
+        <i class="fas fa-edit"></i>
+      </div>
+      <div class="option-content">
+        <h3>Manual Assignment</h3>
+        <p>Create custom assignments with full control over questions, topics, and settings</p>
+        <ul class="feature-list">
+          <li><i class="fas fa-check"></i> Custom questions and instructions</li>
+          <li><i class="fas fa-check"></i> Flexible grading criteria</li>
+          <li><i class="fas fa-check"></i> Multiple question types</li>
+          <li><i class="fas fa-check"></i> Detailed feedback options</li>
+        </ul>
+        <button class="btn-primary btn-large" (click)="createManualAssignment()">
+          <i class="fas fa-plus"></i> Create Manual Assignment
+        </button>
+      </div>
+    </div>
+
+    <div class="option-card auto-option">
+      <div class="option-icon">
+        <i class="fas fa-robot"></i>
+      </div>
+      <div class="option-content">
+        <h3>Auto-Generated Assignment (C++)</h3>
+        <p>AI-powered assignment generation for C++ programming topics</p>
+        <ul class="feature-list">
+          <li><i class="fas fa-check"></i> Automatic question generation</li>
+          <li><i class="fas fa-check"></i> Topic-based customization</li>
+          <li><i class="fas fa-check"></i> Difficulty level control</li>
+          <li><i class="fas fa-check"></i> Instant solution generation</li>
+        </ul>
+        <button class="btn-success btn-large" (click)="createAutoAssignment()">
+          <i class="fas fa-magic"></i> Generate Auto Assignment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Existing Assignments Section -->
+  <div class="existing-assignments" *ngIf="assignments.length > 0">
+    <div class="section-header">
+      <h2>Your Assignments</h2>
+      <div class="assignment-stats">
+        <div class="stat-item">
+          <strong>{{ assignments.length || 0 }}</strong> Total
+        </div>
+        <span class="stat-item">
+          <strong>{{getGradedAssignments()}}</strong> Graded
+        </span>
+        <span class="stat-item">
+          <strong>{{getPendingAssignments()}}</strong> Pending
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+      <i class="fas fa-spinner fa-spin"></i> Loading assignments...
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && (!assignments || assignments.length === 0)" class="empty-state">
+      <i class="fas fa-inbox"></i>
+      <h3>No Assignments Found</h3>
+      <p>Create your first assignment to get started.</p>
+      <button class="btn-primary" (click)="createManualAssignment()">
+        <i class="fas fa-plus"></i> Create Assignment
+      </button>
+    </div>
+
+    <!-- Assignments Grid -->
+    <div class="assignments-grid" *ngIf="!isLoading && assignments && assignments.length > 0">
+      <div *ngFor="let assignment of assignments; trackBy: trackByAssignmentId" class="assignment-card"
+        [class.expired]="assignment?.dueDate && isExpired(assignment)">
+        <div class="assignment-header">
+          <div class="assignment-info">
+            <h3>{{assignment?.title || 'Untitled Assignment'}}</h3>
+            <div class="assignment-meta">
+              <span class="meta-item">
+                <i class="fas fa-book"></i>
+                {{(assignment?.subject ? (assignment.subject | titlecase) : 'No Subject')}}
+              </span>
+              <span class="meta-item">
+                <i class="fas fa-clock"></i>
+                <span *ngIf="assignment?.dueDate; else noDueDate">
+                  Due: {{assignment.dueDate | date:'mediumDate'}}
+                </span>
+                <ng-template #noDueDate>No due date</ng-template>
+              </span>
+              <span class="meta-item">
+                <i class="fas fa-question-circle"></i>
+                {{assignment?.totalQuestions || 0}} {{(assignment?.totalQuestions === 1 ? 'question' : 'questions')}}
+              </span>
+            </div>
+          </div>
+          <div class="assignment-status">
+            <span class="status-badge" [class]="getStatusClass(assignment)">
+              {{(assignment?.status || 'draft') | titlecase}}
+            </span>
+            <span class="type-badge" [ngClass]="{
+              'auto-badge': assignment?.type === 'auto',
+              'manual-badge': !assignment?.type || assignment?.type === 'manual'
+            }">
+              {{(assignment?.type || 'manual') | titlecase}}
+            </span>
+          </div>
+        </div>
+
+        <div class="assignment-details">
+          <div class="detail-row">
+            <div class="detail-item">
+              <label>Created:</label>
+              <span>{{assignment.createdAt | date:'mediumDate'}}</span>
+            </div>
+            <div class="detail-item">
+              <label>Submissions:</label>
+              <span>{{assignment.submissions}}/{{assignment.totalStudents}}</span>
+            </div>
+            <div class="detail-item">
+              <label>Average Score:</label>
+              <span>{{assignment.averageScore}}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="assignment-actions">
+          <button class="btn-outline" (click)="viewAssignment(assignment.id)">
+            <i class="fas fa-eye"></i> View
+          </button>
+          <button class="btn-primary" (click)="editAssignment(assignment.id)">
+            <i class="fas fa-edit"></i> Edit
+          </button>
+          <button class="btn-warning" (click)="viewSubmissions(assignment.id)">
+            <i class="fas fa-file-alt"></i> Submissions ({{assignment.submissions}})
+          </button>
+          <button class="btn-danger" (click)="deleteAssignment(assignment.id)">
+            <i class="fas fa-trash"></i> Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Assignments State -->
+  <div *ngIf="assignments.length === 0 && !isLoading" class="empty-state">
+    <div class="empty-icon">
+      <i class="fas fa-tasks"></i>
+    </div>
+    <h3>No Assignments Created Yet</h3>
+    <p>Get started by creating your first assignment using the options above.</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading your assignments...</p>
+  </div>
+</div>
+
+<!-- Manual Assignment Modal -->
+<div class="modal-overlay" *ngIf="showManualModal">
+  <div class="modal-container large-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Assignment</h3>
+        <button class="close-btn" (click)="closeManualModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="tab-btn" [class.active]="submissionType === 'questions'"
+          (click)="setSubmissionType('questions')">
+          <i class="fas fa-list"></i> Question Builder
+        </button>
+        <button class="tab-btn" [class.active]="submissionType === 'file'" (click)="setSubmissionType('file')">
+          <i class="fas fa-file-upload"></i> Upload File
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="manualAssignmentForm" (ngSubmit)="submitManualAssignment()">
+          <!-- Basic Information (Shared) -->
+          <div class="form-section">
+            <h4>Basic Information</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Assignment Title *</label>
+                <input type="text" formControlName="title" class="form-control" placeholder="Enter assignment title">
+              </div>
+              <div class="form-group">
+                <label>Subject *</label>
+                <select formControlName="subject" class="form-control">
+                  <option value="">Select Subject</option>
+                  <option *ngFor="let subject of subjects" [value]="subject.id">
+                    {{subject.name}}
+                  </option>
+                  <!-- Fallback options if subjects array is empty initially -->
+                  <ng-container *ngIf="subjects.length === 0">
+                    <option value="python">Python</option>
+                    <option value="oop">OOP</option>
+                    <option value="data_structure">Data Structure</option>
+                    <option value="web_development">Web Development</option>
+                  </ng-container>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Due Date *</label>
+                <input type="datetime-local" formControlName="dueDate" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>Total Marks *</label>
+                <input type="number" formControlName="totalMarks" class="form-control" placeholder="Enter total marks"
+                  min="1">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Instructions</label>
+              <textarea formControlName="instructions" class="form-control" rows="3"
+                placeholder="Provide instructions for students..."></textarea>
+            </div>
+          </div>
+
+          <!-- Question Builder Mode -->
+          <div class="form-section" *ngIf="submissionType === 'questions'">
+            <div class="section-header">
+              <h4>Questions</h4>
+              <button type="button" class="btn-outline" (click)="addQuestion()">
+                <i class="fas fa-plus"></i> Add Question
+              </button>
+            </div>
+
+            <div formArrayName="questions">
+              <div *ngFor="let question of questions.controls; let i = index" [formGroupName]="i" class="question-card">
+                <!-- Question Card Content (Same as before) -->
+                <div class="question-header">
+                  <h5>Question {{i + 1}}</h5>
+                  <button type="button" class="btn-danger btn-small" (click)="removeQuestion(i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group full-width">
+                    <label>Question Text *</label>
+                    <textarea formControlName="text" class="form-control" rows="2"
+                      placeholder="Enter question text..."></textarea>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Marks *</label>
+                    <input type="number" formControlName="marks" class="form-control" min="1">
+                  </div>
+                  <div class="form-group">
+                    <label>Type *</label>
+                    <select formControlName="type" class="form-control">
+                      <option value="multiple_choice">Multiple Choice</option>
+                      <option value="short_answer">Short Answer</option>
+                      <option value="programming">Programming</option>
+                      <option value="essay">Essay</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Options -->
+                <div *ngIf="question.get('type')?.value === 'multiple_choice'" class="options-section">
+                  <label>Options *</label>
+                  <div formArrayName="options">
+                    <div *ngFor="let option of getQuestionOptions(i).controls; let j = index" class="option-row">
+                      <input type="text" [formControlName]="j" class="form-control option-input"
+                        placeholder="Option {{j + 1}}">
+                      <button type="button" class="btn-danger btn-small" (click)="removeOption(i, j)" *ngIf="j > 1">
+                        <i class="fas fa-times"></i>
+                      </button>
+                    </div>
+                    <button type="button" class="btn-outline btn-small" (click)="addOption(i)">
+                      <i class="fas fa-plus"></i> Add Option
+                    </button>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Correct Answer *</label>
+                    <select formControlName="correctAnswer" class="form-control">
+                      <option value="">Select correct option</option>
+                      <option *ngFor="let opt of getQuestionOptions(i).controls; let j = index" [value]="j">
+                        Option {{j + 1}}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Answer for other types -->
+                <div *ngIf="question.get('type')?.value !== 'multiple_choice'" class="form-group">
+                  <label>Expected Answer</label>
+                  <textarea formControlName="expectedAnswer" class="form-control" rows="2"
+                    placeholder="Enter expected answer (optional)..."></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- File Upload Mode -->
+          <div class="form-section" *ngIf="submissionType === 'file'">
+            <div class="upload-container">
+              <div class="upload-area">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h4>Upload Assignment File</h4>
+                <p>Upload a PDF, Word, or Text file containing your questions.</p>
+                <input type="file" (change)="onFileSelected($event)" accept=".pdf,.doc,.docx,.txt" id="fileInput"
+                  class="file-input">
+                <label for="fileInput" class="btn-primary">Choose File</label>
+                <p class="file-name" *ngIf="selectedFile">
+                  <i class="fas fa-file"></i> {{selectedFile.name}}
+                </p>
+              </div>
+            </div>
+            <div class="alert-info">
+              <i class="fas fa-info-circle"></i>
+              <p>Students will be able to download this file and upload their solutions.</p>
+            </div>
+          </div>
+
+          <!-- Form Actions -->
+          <div class="form-actions">
+            <button type="button" class="btn-outline" (click)="closeManualModal()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary"
+              [disabled]="!manualAssignmentForm.valid || isSubmitting || (submissionType === 'file' && !selectedFile)">
+              <i class="fas fa-save" *ngIf="!isSubmitting"></i>
+              <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+              {{isSubmitting ? 'Creating...' : 'Create Assignment'}}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Auto Assignment Modal -->
+<div class="modal-overlay" *ngIf="showAutoModal">
+  <div class="modal-container">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Generate Auto Assignment</h3>
+        <button class="close-btn" (click)="closeAutoModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="autoAssignmentForm" (ngSubmit)="submitAutoAssignment()">
+          <div class="form-section">
+            <div class="form-group">
+              <label>Subject *</label>
+              <select formControlName="subject" class="form-control">
+                <option value="">Select Subject</option>
+                <option *ngFor="let subject of subjects" [value]="subject.id">
+                  {{subject.name}}
+                </option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Topic Name *</label>
+                <select formControlName="topic" class="form-control"
+                  [class.is-invalid]="autoAssignmentForm.get('topic')?.invalid && autoAssignmentForm.get('topic')?.touched">
+                  <option value="">Select Topic</option>
+                  <option value="classes_objects">Classes and Objects</option>
+                  <option value="constructors_destructors">Constructor and Destructor</option>
+                  <option value="polymorphism">Polymorphism</option>
+                  <option value="inheritance">Inheritance</option>
+                  <option value="encapsulation">Encapsulation</option>
+                  <option value="abstraction">Abstraction</option>
+                  <option value="file_handling">File Handling</option>
+                  <option value="exception_handling">Exception Handling</option>
+                  <!-- Generic/Other options can be added here -->
+                  <option value="arrays">Arrays</option>
+                  <option value="linked_lists">Linked Lists</option>
+                  <option value="stacks_queues">Stacks & Queues</option>
+                  <option value="html_css">HTML & CSS</option>
+                  <option value="javascript">JavaScript Basics</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Difficulty *</label>
+                <select formControlName="difficulty" class="form-control">
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Added Date and Time Controls -->
+            <div class="form-row">
+              <div class="form-group">
+                <label>Start Date *</label>
+                <input type="datetime-local" formControlName="startDate" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>End Date *</label>
+                <input type="datetime-local" formControlName="endDate" class="form-control">
+              </div>
+            </div>
+
+            <!-- Removed Time Limit as per request -->
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-outline" (click)="closeAutoModal()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-success" [disabled]="!autoAssignmentForm.valid || isSubmitting">
+              <i class="fas fa-magic" *ngIf="!isSubmitting"></i>
+              <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+              {{isSubmitting ? 'Generating...' : 'Generate Assignment'}}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,129 @@
+<body>
+  <!-- Animated Background Container -->
+  <div class="background-container">
+    <!-- Animated gradient background -->
+    <div class="background-gradient"></div>
+    
+    <!-- Optional: Animated shapes overlay -->
+    <div class="animated-shapes">
+      <div class="shape shape-1"></div>
+      <div class="shape shape-2"></div>
+      <div class="shape shape-3"></div>
+      <div class="shape shape-4"></div>
+    </div>
+  </div>
+
+  <div class="auth-container">
+    <div class="logo-container">
+      <div class="logo">IA</div>
+      <h1>Intelligent Auto Grade AI</h1>
+      <p class="auth-subtitle">
+        <span>Welcome back! Please log in to continue</span>
+      </p>
+    </div>
+    
+    <div class="card card-container">
+      <form
+        *ngIf="!isLoggedIn"
+        name="form"
+        (ngSubmit)="f.form.valid && onSubmit()"
+        #f="ngForm"
+        novalidate
+        class="auth-form" >
+
+        <!-- Dynamic ID Field based on user type -->
+        <div class="form-group">
+          <label for="userId">
+            <i class="fas fa-id-card"></i>
+            {{ userType === 'student' ? 'University ID' : 'Teacher ID' }}
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-id-card"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control"
+              id="userId"
+              [name]="userType === 'student' ? 'university_id' : 'teacher_id'"
+              [(ngModel)]="form[userType === 'student' ? 'university_id' : 'teacher_id']"
+              required
+              #userId="ngModel"
+              [placeholder]="userType === 'student' ? 'Enter your University ID' : 'Enter your Teacher ID'"
+              [ngClass]="{ 'is-invalid': f.submitted && userId.errors }"
+            />
+          </div>
+          <div *ngIf="userId.errors && f.submitted" class="invalid-feedback">
+            {{ userType === 'student' ? 'University ID' : 'Teacher ID' }} is required!
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="password">
+            <i class="fas fa-lock"></i> Password
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-lock"></i>
+            </span>
+            <input
+              type="password"
+              class="form-control"
+              name="password"
+              [(ngModel)]="form.password"
+              required
+              minlength="6"
+              #password="ngModel"
+              placeholder="Enter your password"
+              [ngClass]="{ 'is-invalid': f.submitted && password.errors }"
+            />
+          </div>
+          <div *ngIf="password.errors && f.submitted" class="invalid-feedback">
+            <div *ngIf="password.errors['required']">Password is required</div>
+            <div *ngIf="password.errors['minlength']">
+              Password must be at least 6 characters
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <button class="btn btn-login" type="submit">
+            <i class="fas fa-sign-in-alt"></i> Login
+          </button>
+        </div>
+        
+        <div class="form-group">
+          <div *ngIf="f.submitted && isLoginFailed" class="alert alert-danger" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ errorMessage }}
+          </div>
+        </div>
+      </form>
+      
+      <div *ngIf="isLoggedIn" class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        Login successful! Redirecting to {{ roles[0] }} dashboard...
+      </div>
+
+  
+    </div>
+    
+    <div class="auth-features">
+      <div class="feature">
+        <i class="fas fa-robot"></i>
+        <h3>AI-Powered Grading</h3>
+        <p>Intelligent assessment with detailed feedback</p>
+      </div>
+      <div class="feature">
+        <i class="fas fa-chart-line"></i>
+        <h3>Performance Analytics</h3>
+        <p>Track student progress with detailed insights</p>
+      </div>
+      <div class="feature">
+        <i class="fas fa-graduation-cap"></i>
+        <h3>Personalized Learning</h3>
+        <p>Tailored recommendations for each student</p>
+      </div>
+    </div>
+  </div>
+</body>

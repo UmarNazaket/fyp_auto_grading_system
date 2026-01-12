@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<div class="auto-grade-container">
+    <!-- Navigation Header -->
+    <header class="main-header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="logo-container">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#grad1)"/>
+                        <path d="M2 17L12 22L22 17" stroke="url(#grad2)" stroke-width="2"/>
+                        <path d="M2 12L12 17L22 12" stroke="url(#grad3)" stroke-width="2"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#4F46E5"/>
+                                <stop offset="100%" stop-color="#7C3AED"/>
+                            </linearGradient>
+                            <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#4F46E5"/>
+                                <stop offset="100%" stop-color="#7C3AED"/>
+                            </linearGradient>
+                            <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#4F46E5"/>
+                                <stop offset="50%" stop-color="#7C3AED"/>
+                                <stop offset="100%" stop-color="#EC4899"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <span class="brand-name">IntelliGrade<span class="ai-text">AI</span></span>
+                </div>
+            </div>
+            <div class="nav-links">
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#how-it-works" class="nav-link">How It Works</a>
+                <a href="#testimonials" class="nav-link">Testimonials</a>
+                <a href="#pricing" class="nav-link">Pricing</a>
+            </div>
+            <div class="nav-actions">
+                <button routerLink="/login" class="btn btn-outline">Sign In</button>
+                <button routerLink="/login" class="btn btn-outline">login</button>
+                <button routerLink="/register" class="btn btn-primary">Get Started Free</button>
+            </div>
+            <button class="mobile-menu-btn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-background">
+            <div class="gradient-circle circle-1"></div>
+            <div class="gradient-circle circle-2"></div>
+            <div class="gradient-circle circle-3"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-tag">
+                <span class="tag-badge">🚀 AI-Powered</span>
+                <span class="tag-text">Revolutionizing Education</span>
+            </div>
+            <h1 class="hero-title">
+                Intelligent Auto-Grading
+                <span class="gradient-text">That Transforms</span>
+                Teaching & Learning
+            </h1>
+            <p class="hero-subtitle">
+                Leverage cutting-edge artificial intelligence to provide instant, consistent, and unbiased evaluations. 
+                Save hours on grading while delivering personalized feedback that enhances student outcomes.
+            </p>
+            <div class="hero-actions">
+                <button class="btn btn-primary btn-large" (click)="tryDemo()">
+                    <i class="fas fa-play-circle"></i> Try Live Demo
+                </button>
+                <button class="btn btn-secondary btn-large" (click)="learnMore()">
+                    <i class="fas fa-chart-line"></i> See Results
+                </button>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-content">
+                        <span class="stat-number">10,000+</span>
+                        <span class="stat-label">Assignments Graded</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⏱️</div>
+                    <div class="stat-content">
+                        <span class="stat-number">95%</span>
+                        <span class="stat-label">Time Saved</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⭐</div>
+                    <div class="stat-content">
+                        <span class="stat-number">4.9/5</span>
+                        <span class="stat-label">Educator Rating</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="dashboard-preview">
+                <div class="dashboard-header">
+                    <div class="dashboard-controls">
+                        <span class="control-dot"></span>
+                        <span class="control-dot"></span>
+                        <span class="control-dot"></span>
+                    </div>
+                    <span class="dashboard-title">AI Grading Dashboard</span>
+                </div>
+                <div class="dashboard-content">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <i class="fas fa-file-alt"></i>
+                            <span>Essay Analysis</span>
+                        </div>
+                        <div class="metric-value">98%</div>
+                        <div class="metric-label">Accuracy</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <i class="fas fa-code"></i>
+                            <span>Code Review</span>
+                        </div>
+                        <div class="metric-value">2.3s</div>
+                        <div class="metric-label">Avg. Time</div>
+                    </div>
+                    <div class="progress-chart">
+                        <div class="chart-title">Student Progress</div>
+                        <div class="chart-bar" style="width: 85%"></div>
+                        <div class="chart-bar" style="width: 92%"></div>
+                        <div class="chart-bar" style="width: 78%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trusted By Section -->
+    <section class="trusted-by-section">
+        <div class="section-container">
+            <p class="section-subtitle">Trusted by leading institutions worldwide</p>
+
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Revolutionary Features</h2>
+                <p class="section-description">Our intelligent system adapts to your grading criteria and provides consistent, detailed evaluations</p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>AI-Powered Analysis</h3>
+                    <p>Advanced machine learning algorithms analyze student work with human-like understanding.</p>
+                    <ul class="feature-list">
+                        <li><i class="fas fa-check"></i> Natural language processing</li>
+                        <li><i class="fas fa-check"></i> Code syntax analysis</li>
+                        <li><i class="fas fa-check"></i> Plagiarism detection</li>
+                    </ul>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Instant Feedback</h3>
+                    <p>Provide immediate, detailed feedback to students within seconds of submission.</p>
+                    <ul class="feature-list">
+                        <li><i class="fas fa-check"></i> Real-time grading</li>
+                        <li><i class="fas fa-check"></i> Custom rubrics</li>
+                        <li><i class="fas fa-check"></i> Progressive feedback</li>
+                    </ul>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h3>Analytics Dashboard</h3>
+                    <p>Comprehensive insights into student performance and class trends.</p>
+                    <ul class="feature-list">
+                        <li><i class="fas fa-check"></i> Performance tracking</li>
+                        <li><i class="fas fa-check"></i> Class analytics</li>
+                        <li><i class="fas fa-check"></i> Progress reports</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="process-section" id="how-it-works">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">How It Works</h2>
+                <p class="section-description">Get started with IntelliGrade AI in four simple steps</p>
+            </div>
+            
+            <div class="process-timeline">
+                <div class="process-step">
+                    <div class="step-number">01</div>
+                    <div class="step-content">
+                        <h3>Upload Assignments</h3>
+                        <p>Upload student submissions in any format - text, code, or documents.</p>
+                        <div class="step-tags">
+                            <span class="tag">PDF</span>
+                            <span class="tag">Code Files</span>
+                            <span class="tag">Documents</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="process-step">
+                    <div class="step-number">02</div>
+                    <div class="step-content">
+                        <h3>Set Criteria</h3>
+                        <p>Define your grading rubric or let AI suggest optimal criteria.</p>
+                        <div class="step-tags">
+                            <span class="tag">Custom Rubrics</span>
+                            <span class="tag">AI Suggestions</span>
+                            <span class="tag">Weighted Scoring</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="process-step">
+                    <div class="step-number">03</div>
+                    <div class="step-content">
+                        <h3>AI Analysis</h3>
+                        <p>Our AI evaluates submissions with consistency and precision.</p>
+                        <div class="step-tags">
+                            <span class="tag">Instant Grading</span>
+                            <span class="tag">Detailed Feedback</span>
+                            <span class="tag">Bias-Free</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="process-step">
+                    <div class="step-number">04</div>
+                    <div class="step-content">
+                        <h3>Review & Export</h3>
+                        <p>Review AI suggestions and export grades directly to your LMS.</p>
+                        <div class="step-tags">
+                            <span class="tag">LMS Integration</span>
+                            <span class="tag">Grade Export</span>
+                            <span class="tag">Reports</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo Section -->
+    <section class="demo-section">
+        <div class="section-container">
+            <div class="demo-content">
+                <h2 class="demo-title">See It In Action</h2>
+                <p class="demo-description">
+                    Watch how IntelliGrade AI transforms student submissions into comprehensive evaluations 
+                    with detailed feedback and actionable insights in under 30 seconds.
+                </p>
+                <button class="btn btn-primary btn-large">
+                    <i class="fas fa-play"></i> Watch Demo
+                </button>
+            </div>
+            <div class="demo-visual">
+                <div class="demo-card">
+                    <div class="demo-card-header">
+                        <div class="demo-card-title">Live Demo</div>
+                        <div class="demo-card-time">00:30</div>
+                    </div>
+                    <div class="demo-card-content">
+                        <div class="demo-animation">
+                            <div class="demo-dot" style="--delay: 0s"></div>
+                            <div class="demo-dot" style="--delay: 0.2s"></div>
+                            <div class="demo-dot" style="--delay: 0.4s"></div>
+                            <div class="demo-text">Processing...</div>
+                        </div>
+                        <div class="demo-result">
+                            <div class="result-item">
+                                <span>Grade Generated</span>
+                                <span class="result-value">A-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>Time Taken</span>
+                                <span class="result-value">2.3s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="cta-container">
+            <div class="cta-card">
+                <h2 class="cta-title">Ready to Transform Your Grading?</h2>
+                <p class="cta-description">
+                    Join thousands of educators saving 10+ hours weekly with AI-powered grading.
+                </p>
+                <div class="cta-buttons">
+                    <button class="btn btn-primary btn-xlarge">
+                        Start Free Trial
+                    </button>
+                    <button class="btn btn-outline-white">
+                        Book a Demo
+                    </button>
+                </div>
+                <div class="cta-features">
+                    <div class="cta-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>No credit card required</span>
+                    </div>
+                    <div class="cta-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>14-day free trial</span>
+                    </div>
+                    <div class="cta-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Cancel anytime</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="footer-container">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <svg class="logo-icon" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#4F46E5"/>
+                            <path d="M2 17L12 22L22 17" stroke="#4F46E5" stroke-width="2"/>
+                            <path d="M2 12L12 17L22 12" stroke="#4F46E5" stroke-width="2"/>
+                        </svg>
+                        <span>IntelliGrade<span class="ai-text">AI</span></span>
+                    </div>
+                    <p class="footer-tagline">Transforming education through intelligent assessment</p>
+                    <div class="footer-social">
+                        <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-github"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="link-column">
+                        <h4>Product</h4>
+                        <a href="#features">Features</a>
+                        <a href="#how-it-works">How It Works</a>
+                        <a href="#pricing">Pricing</a>
+                        <a href="#">Updates</a>
+                    </div>
+                    <div class="link-column">
+                        <h4>Resources</h4>
+                        <a href="#">Documentation</a>
+                        <a href="#">API</a>
+                        <a href="#">Integrations</a>
+                        <a href="#">Help Center</a>
+                    </div>
+                    <div class="link-column">
+                        <h4>Company</h4>
+                        <a href="#">About</a>
+                        <a href="#">Blog</a>
+                        <a href="#">Careers</a>
+                        <a href="#">Contact</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <div class="copyright">
+                    &copy; 2024 IntelliGrade AI. All rights reserved.
+                </div>
+                <div class="footer-legal">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Cookie Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>

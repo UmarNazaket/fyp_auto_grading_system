@@ -1,0 +1,383 @@
+<!-- teacher-dashboard.component.html -->
+<div class="teacher-dashboard">
+  <!-- Improved Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <img src="../../assets/logo.png" alt="Intelligent Auto Grade" class="logo">
+      <h1>Intelligent Auto Grade <span class="ai-text">AI</span></h1>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="nav-item active" routerLink="teacher-dashboard">
+        <i class="fas fa-home"></i> Dashboard
+      </a>
+      <a href="#" class="nav-item" routerLink="/home">
+        <i class="fas fa-envelope"></i> Home
+      </a>
+      <!-- Feedback Button -->
+      <button class="nav-item feedback-btn" (click)="openFeedbackModal()">
+        <i class="fas fa-comment-alt"></i> Feedback
+      </button>
+    </div>
+  </nav>
+
+  <!-- Banner Image Section -->
+  <div class="dashboard-banner">
+    <img src="../../assets/banner33.jpg" alt="Dashboard Banner" class="banner-image">
+    <div class="banner-overlay">
+      <h2 style="color: rgb(0, 255, 238);">Welcome to The Teaching Dashboard</h2>
+      <p>Manage classes, assignments, and student progress all in one place</p>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="welcome-card">
+        <div class="welcome-text">
+          <h3>Welcome back,</h3>
+          <p>Last login: {{lastLogin | date:'medium'}}</p>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <h4><b>ANALYTICS</b></h4>
+        <button class="menu-btn" (click)="viewClassPerformance()">
+          <i class="fas fa-chart-line"></i> Class Performance
+        </button>
+        <button class="menu-btn" routerLink="/teacher-analytics" (click)="viewTopicMistakes()">
+          <i class="fas fa-exclamation-circle"></i> Common Mistakes
+        </button>
+      </div>
+
+      <div class="menu-section">
+        <h4><b>QUICK ACTIONS</b></h4>
+        <a class="menu-btn" routerLink="/assignment-management" routerLinkActive="active">
+          <i class="fas fa-tasks"></i> Manage Assignments
+        </a>
+
+        <button class="menu-btn" routerLink="/quizzes">
+          <i class="fas fa-question-circle"></i> Create Quiz
+        </button>
+        <!-- Feedback Button in Sidebar -->
+        <button class="menu-btn" (click)="openFeedbackModal()">
+          <i class="fas fa-comment-alt"></i> Send Feedback
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon blue">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Active Students</h3>
+            <p>{{activeStudents}}</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon green">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Graded Assignments</h3>
+            <p>{{gradedAssignments}}</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon orange">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Pending Reviews</h3>
+            <p>{{pendingReviews}}</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon purple">
+            <i class="fas fa-question-circle"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Total Quizzes</h3>
+            <p>{{quizzes.length}}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="card-header">
+          <h2>Assignment Management</h2>
+          <div class="card-actions">
+            <button class="btn-primary" routerLink="/assignment-management">
+              <i class="fas fa-plus"></i> New Assignment
+            </button>
+            <button class="btn-success" (click)="createAssignment('auto')">
+              <i class="fas fa-magic"></i> Generate Auto (C++)
+            </button>
+          </div>
+        </div>
+
+        <!-- Assignment list -->
+        <div class="assignment-list" *ngIf="assignments.length > 0">
+          <div class="assignment-item" *ngFor="let assignment of assignments">
+            <div class="assignment-info">
+              <h4>{{assignment.title}}</h4>
+              <p>Due: {{assignment.dueDate | date:'mediumDate'}}</p>
+            </div>
+            <div class="assignment-status"
+              [ngClass]="{'graded': assignment.status === 'graded', 'pending': assignment.status === 'pending', 'published': assignment.status === 'published'}">
+              {{assignment.status | titlecase}}
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" *ngIf="assignments.length === 0">
+          <i class="fas fa-inbox"></i>
+          <p>No pending assignments</p>
+          <span>Create a new assignment to get started</span>
+        </div>
+      </div>
+
+      <div class="content-card quiz-card">
+        <div class="card-header">
+          <div class="card-title-section">
+            <h2><i class="fas fa-brain"></i> Quiz Management</h2>
+            <p class="card-description">Create AI-powered quizzes for your students</p>
+          </div>
+          <div class="card-actions">
+            <button class="btn-success btn-large" routerLink="/quizzes">
+              <i class="fas fa-magic"></i> Generate Quiz with AI
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enhanced Feedback Modal with Class Analytics -->
+  <div class="modal-overlay" *ngIf="showFeedbackModal">
+    <div class="modal-container">
+      <div class="modal-card">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="header-content">
+            <div class="header-icon">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="header-text">
+              <h3>Class Performance Feedback</h3>
+              <p>Review common mistakes and provide feedback</p>
+            </div>
+          </div>
+          <button class="close-btn" (click)="closeFeedbackModal()" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          <div class="feedback-layout">
+            <!-- Left Panel - Class Analytics -->
+            <div class="analytics-panel">
+              <h4>Class Performance Overview</h4>
+
+              <!-- Performance Summary -->
+              <div class="performance-summary">
+                <div class="summary-item">
+                  <div class="summary-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                  </div>
+                  <div class="summary-content">
+                    <span class="summary-value">{{studentsStrugglingPercent}}%</span>
+                    <span class="summary-label">Students Struggling</span>
+                  </div>
+                </div>
+                <div class="summary-item">
+                  <div class="summary-icon">
+                    <i class="fas fa-clock"></i>
+                  </div>
+                  <div class="summary-content">
+                    <span class="summary-value">{{criticalTopicsCount}}</span>
+                    <span class="summary-label">Critical Topics</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Common Mistakes by Topic -->
+              <div class="mistakes-section" *ngIf="topicsAnalytics.length">
+                <h5>Common Mistakes by Topic</h5>
+                <div class="topics-list">
+                  <div class="topic-item" *ngFor="let topic of topicsAnalytics">
+                    <div class="topic-header">
+                      <span class="topic-name">{{topic.name}}</span>
+                      <span class="mistake-count">{{topic.mistakeCount}} mistakes</span>
+                    </div>
+                    <div class="progress-bar">
+                      <div class="progress-fill" [style.width.%]="topic.errorRate"></div>
+                    </div>
+                    <div class="topic-stats">
+                      <span class="error-rate">{{topic.errorRate}}% error rate</span>
+                      <span class="affected-students">{{topic.affectedStudents}} students</span>
+                    </div>
+                    <div class="common-mistakes">
+                      <div class="mistake-example" *ngFor="let mistake of topic.commonMistakes">
+                        <i class="fas fa-times-circle"></i>
+                        <span class="mistake-text">{{mistake}}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Struggling Students (summary) -->
+              <div class="students-section">
+                <h5>Students Needing Attention</h5>
+                <div class="students-list">
+                  <div class="student-item">
+                    <div class="student-avatar">%</div>
+                    <div class="student-info">
+                      <span class="student-name">Recent Attempts</span>
+                      <span class="student-performance poor">
+                        Under 60% in last evaluations
+                      </span>
+                    </div>
+                    <div class="student-score">
+                      {{studentsStrugglingPercent}}%
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel - Feedback Form -->
+            <div class="feedback-panel">
+              <form [formGroup]="feedbackForm" (ngSubmit)="submitFeedback()" class="feedback-form">
+
+                <!-- Class Selection -->
+                <div class="form-section">
+                  <label class="section-label">Select Class</label>
+                  <select formControlName="class" class="form-select">
+                    <option value="">Choose a class...</option>
+                    <option value="cs101">CS101 - Introduction to Programming</option>
+                    <option value="cs201">CS201 - Data Structures</option>
+                    <option value="cs301">CS301 - Web Development</option>
+                  </select>
+                </div>
+
+                <!-- Topic Selection -->
+                <div class="form-section">
+                  <label class="section-label">Related Topic</label>
+                  <select formControlName="topic" class="form-select">
+                    <option value="">Select topic...</option>
+                    <option value="javascript">JavaScript Basics</option>
+                    <option value="functions">Functions & Scope</option>
+                    <option value="arrays">Array Methods</option>
+                    <option value="oop">Object-Oriented Programming</option>
+                  </select>
+                </div>
+
+                <!-- Feedback Message -->
+                <div class="form-section">
+                  <div class="input-header">
+                    <label for="feedbackMessage" class="input-label">Detailed Feedback</label>
+                    <span class="char-count" [class.warning]="getMessageLength() > 450">
+                      {{getMessageLength()}}/500
+                    </span>
+                  </div>
+                  <textarea id="feedbackMessage" formControlName="message" class="form-textarea" rows="6"
+                    placeholder="Describe the issue, suggest improvements, or provide specific feedback about student performance..."
+                    (input)="onMessageInput()" maxlength="500"></textarea>
+                </div>
+
+                <!-- Teacher Suggestions -->
+                <div class="form-section" *ngIf="teacherSuggestions.length">
+                  <label class="section-label">Suggestions for You</label>
+                  <ul>
+                    <li *ngFor="let s of teacherSuggestions">{{s}}</li>
+                  </ul>
+                </div>
+
+                <!-- Class Suggestions -->
+                <div class="form-section" *ngIf="classSuggestions.length">
+                  <label class="section-label">Class-wide Suggestions</label>
+                  <ul>
+                    <li *ngFor="let s of classSuggestions">{{s}}</li>
+                  </ul>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="form-actions">
+                  <button type="button" class="btn btn-outline" (click)="closeFeedbackModal()">
+                    Cancel
+                  </button>
+                  <button type="submit" class="btn btn-primary" [disabled]="!feedbackForm.valid || isSubmitting">
+                    <i class="fas fa-paper-plane" *ngIf="!isSubmitting"></i>
+                    <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+                    {{isSubmitting ? 'Submitting...' : 'Submit Feedback & Action Plan'}}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="dashboard-footer">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h4>IntelliGrade<span class="ai-text">AI</span></h4>
+        <p>Empowering educators with intelligent assessment tools.</p>
+        <div class="social-links">
+          <a href="#"><i class="fab fa-twitter"></i></a>
+          <a href="#"><i class="fab fa-facebook"></i></a>
+          <a href="#"><i class="fab fa-linkedin"></i></a>
+          <a href="#"><i class="fab fa-instagram"></i></a>
+        </div>
+      </div>
+      <div class="footer-section">
+        <h5>Quick Links</h5>
+        <ul>
+          <li><a href="#">Home</a></li>
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Features</a></li>
+          <li><a href="#">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h5>Resources</h5>
+        <ul>
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">Help Center</a></li>
+          <li><a href="#">Teacher Guides</a></li>
+          <li><a href="#">API</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h5>Contact Us</h5>
+        <ul>
+          <li><i class="fas fa-envelope"></i> support&#64;intelligentgrade.ai</li>
+          <li><i class="fas fa-phone"></i> +92 123-4567</li>
+          <li><i class="fas fa-map-marker-alt"></i> H9 Iqra University, Islamabad City</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 IntelliGradeAI. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+      </div>
+    </div>
+  </footer>
+</div>

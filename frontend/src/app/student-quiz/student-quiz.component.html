@@ -1,0 +1,294 @@
+<!-- student-quiz.component.html -->
+<div class="quiz-page">
+  <!-- Quiz Intro Screen -->
+  <div class="quiz-container" *ngIf="!quizStarted && !quizSubmitted">
+    <div class="quiz-intro-card" *ngIf="quiz && !loading && !error">
+      <div class="intro-header">
+        <div class="quiz-icon">
+          <span class="material-icons">quiz</span>
+        </div>
+        <h1 class="quiz-title">{{ quiz.title }}</h1>
+        <p class="quiz-description" *ngIf="quiz.description">{{ quiz.description }}</p>
+      </div>
+
+      <div class="quiz-details-grid">
+        <div class="detail-card">
+          <div class="detail-icon subject">
+            <span class="material-icons">menu_book</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Subject</span>
+            <span class="detail-value">{{ quiz.subject_name || 'General' }}</span>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-icon topic">
+            <span class="material-icons">category</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Topic</span>
+            <span class="detail-value">{{ quiz.topic || 'Various' }}</span>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-icon questions">
+            <span class="material-icons">help_outline</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Questions</span>
+            <span class="detail-value">{{ quiz.total_questions || '—' }}</span>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-icon timer">
+            <span class="material-icons">schedule</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Time Limit</span>
+            <span class="detail-value">{{ quiz.time_limit ? quiz.time_limit + ' min' : 'No limit' }}</span>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-icon marks">
+            <span class="material-icons">stars</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Total Marks</span>
+            <span class="detail-value">{{ quiz.total_marks || quiz.total_questions || '—' }}</span>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-icon difficulty">
+            <span class="material-icons">trending_up</span>
+          </div>
+          <div class="detail-info">
+            <span class="detail-label">Difficulty</span>
+            <span class="detail-value">{{ quiz.difficulty || 'Standard' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="instructions-section">
+        <h3><span class="material-icons">info</span> Instructions</h3>
+        <ul class="instructions-list">
+          <li>
+            <span class="material-icons check">check_circle</span>
+            You have <strong>{{ quiz.time_limit || 30 }} minutes</strong> to complete this quiz
+          </li>
+          <li>
+            <span class="material-icons check">check_circle</span>
+            Answer all questions to the best of your ability
+          </li>
+          <li>
+            <span class="material-icons check">check_circle</span>
+            Navigate between questions using the Next/Previous buttons
+          </li>
+          <li>
+            <span class="material-icons check">check_circle</span>
+            Once submitted, you cannot change your answers
+          </li>
+        </ul>
+      </div>
+
+      <div class="action-section">
+        <button class="start-quiz-btn" (click)="startQuiz()" [disabled]="loading">
+          <span class="material-icons" *ngIf="!loading">play_arrow</span>
+          <span class="spinner" *ngIf="loading"></span>
+          <span>{{ loading ? 'Loading...' : 'Start Quiz' }}</span>
+        </button>
+        <button class="back-btn" (click)="goToDashboard()">
+          <span class="material-icons">arrow_back</span>
+          Back to Dashboard
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-card" *ngIf="loading && !quiz">
+      <div class="loading-spinner"></div>
+      <h3>Loading Quiz</h3>
+      <p>Please wait while we prepare your quiz...</p>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-card" *ngIf="error && !loading">
+      <div class="error-icon">
+        <span class="material-icons">error_outline</span>
+      </div>
+      <h3>Oops! Something went wrong</h3>
+      <p>{{ error }}</p>
+      <div class="error-actions">
+        <button class="retry-btn" (click)="loadQuizDetails()">
+          <span class="material-icons">refresh</span>
+          Try Again
+        </button>
+        <button class="back-btn" (click)="goToDashboard()">
+          <span class="material-icons">arrow_back</span>
+          Back to Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz In Progress -->
+  <div class="active-quiz" *ngIf="quizStarted && !quizSubmitted">
+    <div class="quiz-header-bar">
+      <div class="header-left">
+        <h2>{{ quiz?.title }}</h2>
+        <span class="question-indicator">
+          Question {{ currentQuestionIndex + 1 }} of {{ questions.length }}
+        </span>
+      </div>
+      <div class="header-right">
+        <div class="timer-display" [class.warning]="timeLeft < 300">
+          <span class="material-icons">timer</span>
+          <span class="time-value">{{ formatTime(timeLeft) }}</span>
+        </div>
+        <div class="progress-stats">
+          <span class="stat answered">
+            <span class="material-icons">check_circle</span>
+            {{ getAnsweredQuestionsCount() }} Answered
+          </span>
+          <span class="stat remaining">
+            <span class="material-icons">radio_button_unchecked</span>
+            {{ getUnansweredCount() }} Remaining
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="getProgressPercentage()"></div>
+    </div>
+
+    <div class="quiz-body">
+      <!-- Question Navigator Sidebar -->
+      <aside class="question-navigator">
+        <h4>Questions</h4>
+        <div class="question-grid">
+          <button *ngFor="let question of questions; let i = index" class="question-btn"
+            [class.active]="i === currentQuestionIndex" [class.answered]="isQuestionAnswered(question.id)"
+            (click)="goToQuestion(i)">
+            {{ i + 1 }}
+          </button>
+        </div>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="dot current"></span> Current
+          </div>
+          <div class="legend-item">
+            <span class="dot answered"></span> Answered
+          </div>
+          <div class="legend-item">
+            <span class="dot unanswered"></span> Unanswered
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Question Area -->
+      <main class="question-main">
+        <div class="question-card" *ngIf="getCurrentQuestion()">
+          <div class="question-header">
+            <span class="question-number">Q{{ currentQuestionIndex + 1 }}</span>
+            <span class="question-marks">{{ getCurrentQuestion()?.marks || 1 }} marks</span>
+          </div>
+          <h3 class="question-text">{{ getCurrentQuestion()?.question_text }}</h3>
+
+          <div class="options-list">
+            <div *ngFor="let option of getCurrentQuestion()?.options; let i = index" class="option-item"
+              [class.selected]="isOptionSelected(getCurrentQuestion()?.id || '', option.id)"
+              (click)="selectAnswer(getCurrentQuestion()?.id || '', option.id)">
+              <div class="option-indicator">
+                <span class="option-letter">{{ getOptionLetter(i) }}</span>
+              </div>
+              <span class="option-text">{{ option.option_text }}</span>
+              <span class="check-icon" *ngIf="isOptionSelected(getCurrentQuestion()?.id || '', option.id)">
+                <span class="material-icons">check</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-navigation">
+          <button class="nav-btn prev" (click)="previousQuestion()" [disabled]="currentQuestionIndex === 0">
+            <span class="material-icons">chevron_left</span>
+            Previous
+          </button>
+          <button class="nav-btn next" (click)="nextQuestion()"
+            [disabled]="currentQuestionIndex === questions.length - 1">
+            Next
+            <span class="material-icons">chevron_right</span>
+          </button>
+        </div>
+
+        <div class="submit-section">
+          <div class="submit-warning" *ngIf="getUnansweredCount() > 0">
+            <span class="material-icons">warning</span>
+            You have {{ getUnansweredCount() }} unanswered question{{ getUnansweredCount() > 1 ? 's' : '' }}
+          </div>
+          <button class="submit-quiz-btn" (click)="submitQuiz()" [disabled]="loading || userAnswers.length === 0">
+            <span class="material-icons" *ngIf="!loading">send</span>
+            <span class="spinner" *ngIf="loading"></span>
+            {{ loading ? 'Submitting...' : 'Submit Quiz' }}
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Quiz Results -->
+  <div class="results-container" *ngIf="quizSubmitted">
+    <div class="results-card" *ngIf="quizResult">
+      <div class="results-header">
+        <div class="success-icon">
+          <span class="material-icons">celebration</span>
+        </div>
+        <h1>Quiz Completed!</h1>
+        <p>Great job! Here's how you did</p>
+      </div>
+
+      <div class="score-display">
+        <div class="score-circle" [style.--percentage]="quizResult.percentage + '%'">
+          <span class="score-value">{{ quizResult.percentage }}%</span>
+        </div>
+        <div class="score-details">
+          <div class="detail-row">
+            <span class="label">Score</span>
+            <span class="value">{{ quizResult.correct_answers }}/{{ quizResult.total_questions }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Time Taken</span>
+            <span class="value">{{ formatTime(timeSpent) }}</span>
+          </div>
+          <div class="detail-row" *ngIf="quizResult.feedback">
+            <span class="label">Feedback</span>
+            <span class="value feedback">{{ quizResult.feedback }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-actions">
+        <button class="primary-btn" (click)="viewResults()">
+          <span class="material-icons">insights</span>
+          View Detailed Results
+        </button>
+        <button class="secondary-btn" (click)="goToDashboard()">
+          <span class="material-icons">dashboard</span>
+          Back to Dashboard
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Results -->
+    <div class="loading-card" *ngIf="!quizResult">
+      <div class="loading-spinner"></div>
+      <h3>Processing Results</h3>
+      <p>Please wait while we calculate your score...</p>
+    </div>
+  </div>
+</div>

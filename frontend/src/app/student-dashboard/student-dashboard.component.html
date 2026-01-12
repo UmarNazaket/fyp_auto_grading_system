@@ -1,0 +1,540 @@
+<div class="student-dashboard">
+  <!-- Hero Banner -->
+  <div class="hero-banner">
+    <div class="banner-content">
+      <div class="welcome-message">
+        <h1>Welcome back, {{studentName}}!</h1>
+        <p class="subtitle">Here's your academic overview for today</p>
+        <div class="date-display">
+          <span class="material-icons">calendar_today</span>
+          {{ currentDate | date:'fullDate' }}
+        </div>
+      </div>
+      <div class="banner-image">
+        <img src="../../assets/default-avatar.jpg" alt="Student Learning">
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-time Notifications -->
+  <div class="real-time-notifications" *ngIf="realTimeUpdates.length > 0">
+    <div class="notification-header">
+      <span class="material-icons">notifications_active</span>
+      <h3>New Feedback Available!</h3>
+    </div>
+    <div class="notification-list">
+      <div *ngFor="let update of realTimeUpdates.slice(0, 3)" class="notification-item"
+        [class.new]="isNewFeedback(update)">
+        <div class="notification-icon">
+          <span class="material-icons">quiz</span>
+        </div>
+        <div class="notification-content">
+          <h4>{{ update.title }} - Graded</h4>
+          <p>Score: {{ update.score }}/{{ update.totalQuestions }} ({{ (update.score / update.totalQuestions *
+            100).toFixed(1) }}%)</p>
+          <span class="notification-time">Just now</span>
+        </div>
+        <button class="view-feedback-btn" (click)="navigateToDetailedFeedback(update.id)">
+          View Detailed Feedback
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Overview -->
+  <div class="stats-overview">
+    <div class="stat-card" *ngFor="let stat of stats" [ngClass]="stat.color">
+      <div class="stat-icon">
+        <span class="material-icons">{{ stat.icon }}</span>
+      </div>
+      <div class="stat-info">
+        <h3>{{ stat.title }}</h3>
+        <p class="stat-value">{{ stat.value }}</p>
+        <p class="stat-change" *ngIf="stat.change">
+          <span [ngClass]="{ 'positive': stat.change > 0, 'negative': stat.change < 0 }">
+            {{ stat.change > 0 ? '+' : '' }}{{ stat.change }}%
+          </span> since last week
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="dashboard-grid">
+    <!-- Assignments Section -->
+    <section class="dashboard-section assignments">
+      <div class="section-header">
+        <h2>
+          <span class="material-icons">assignment</span>
+          My Assigned Work
+          <span class="view-all" (click)="viewAllAssignments()">
+            View All <span class="material-icons">chevron_right</span>
+          </span>
+        </h2>
+        <button (click)="refreshAssignments()" class="refresh-btn">
+          <span class="material-icons">refresh</span> Refresh
+        </button>
+      </div>
+
+      <div class="assignment-cards">
+        <div class="assignment-card" *ngFor="let assignment of assignments">
+          <div class="assignment-header">
+            <div class="assignment-title">
+              <span class="material-icons">assignment</span>
+              <h3>{{ assignment.title }}</h3>
+              <span class="assignment-subject" *ngIf="assignment.subject">{{ assignment.subject }}</span>
+              <span class="status-badge" [ngClass]="assignment.status">
+                {{ assignment.status | titlecase }}
+              </span>
+            </div>
+            <div class="assignment-dates">
+              <div class="date-item" [class.due-soon]="isDueSoon(assignment.dueDate)">
+                <span class="material-icons">event</span>
+                <span>Due: {{ assignment.dueDate | date:'MMM d, yyyy' }}</span>
+              </div>
+              <div class="date-item" *ngIf="assignment.status === 'graded'">
+                <span class="material-icons">grade</span>
+                <span>Grade: {{ assignment.grade || '--' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="assignment-body">
+            <div class="assignment-description" *ngIf="assignment.description">
+              <h4>Assignment Details:</h4>
+              <p>{{ assignment.description }}</p>
+            </div>
+
+            <!-- File Upload Section - Only for standard assignments -->
+            <div class="upload-section" *ngIf="assignment.status !== 'graded' && !assignment.isQuiz">
+              <h4>Submit Your Work</h4>
+              <div class="file-upload-container">
+                <input type="file" #fileInput (change)="onFileSelected($event, assignment)"
+                  [id]="'fileInput-' + assignment.id" style="display: none;" accept=".pdf,.doc,.docx,.txt">
+
+                <div class="file-upload-box" (click)="fileInput.click()">
+                  <span class="material-icons">cloud_upload</span>
+                  <p>Click to upload or drag and drop</p>
+                  <p class="file-types">PDF, DOC, DOCX, TXT (Max 10MB)</p>
+                </div>
+
+                <div class="selected-file" *ngIf="assignment.selectedFile">
+                  <span class="material-icons">description</span>
+                  <span class="file-name">{{ assignment.selectedFile.name }}</span>
+                  <span class="file-size">({{ formatFileSize(assignment.selectedFile.size) }})</span>
+                  <button class="remove-file" (click)="removeFile(assignment, $event)">
+                    <span class="material-icons">close</span>
+                  </button>
+                </div>
+
+                <div class="upload-actions" *ngIf="assignment.selectedFile">
+                  <button class="btn-primary" (click)="uploadAssignment(assignment)"
+                    [disabled]="!assignment.selectedFile">
+                    <span class="material-icons">cloud_upload</span>
+                    Submit Assignment
+                  </button>
+                  <button class="btn-text" (click)="cancelUpload(assignment, $event)">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quiz Section - Only for Quiz Assignments WITH REMAINING TIME -->
+            <div class="quiz-section"
+              *ngIf="assignment.isQuiz && assignment.status !== 'submitted' && assignment.status !== 'graded' && hasAssignmentQuizRemainingTime(assignment)">
+              <!-- In student dashboard component -->
+              <div class="quiz-info-grid">
+                <div class="info-item">
+                  <span class="material-icons">timer</span>
+                  <div class="info-content">
+                    <span class="info-label">Quiz Duration</span>
+                    <span class="info-value">{{ quiz.time_limit }} minutes</span>
+                  </div>
+                </div>
+
+                <div class="info-item" *ngIf="quiz.due_date">
+                  <span class="material-icons">event</span>
+                  <div class="info-content">
+                    <span class="info-label">Due Date</span>
+                    <span class="info-value">{{ formatDateTime(quiz.due_date) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quiz-actions">
+                <button class="btn-primary start-quiz-btn" (click)="navigateToQuiz(assignment.quizId!)">
+                  <span class="material-icons">play_circle</span>
+                  Start Quiz
+                </button>
+              </div>
+            </div>
+
+            <!-- Quiz Expired Message -->
+            <div class="quiz-expired"
+              *ngIf="assignment.isQuiz && !hasAssignmentQuizRemainingTime(assignment) && assignment.status === 'pending'">
+              <div class="expired-message">
+                <span class="material-icons">timer_off</span>
+                <div>
+                  <h4>Quiz Expired</h4>
+                  <p>This quiz is no longer available. The due date has passed.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-status"
+              *ngIf="assignment.uploadProgress !== undefined && assignment.uploadProgress < 100">
+              <div class="progress-bar">
+                <div class="progress" [style.width.%]="assignment.uploadProgress"></div>
+              </div>
+              <span>Uploading: {{ assignment.uploadProgress }}%</span>
+            </div>
+
+            <div class="error-message" *ngIf="assignment.uploadError">
+              <span class="material-icons">error</span>
+              {{ assignment.uploadError }}
+            </div>
+          </div>
+
+          <!-- Submission Status -->
+          <div class="submission-status" *ngIf="assignment.status === 'submitted' || assignment.status === 'graded'">
+            <div class="status-message" [ngClass]="assignment.status">
+              <span class="material-icons">
+                {{ assignment.status === 'graded' ? 'check_circle' : 'hourglass_empty' }}
+              </span>
+              <div>
+                <h4>
+                  {{ assignment.status === 'graded' ? 'Assignment Graded' : 'Submitted for Review' }}
+                </h4>
+                <p *ngIf="assignment.submittedDate">
+                  Submitted on {{ assignment.submittedDate | date:'medium' }}
+                </p>
+                <p *ngIf="assignment.status === 'graded' && assignment.gradedDate">
+                  Graded on {{ assignment.gradedDate | date:'medium' }}
+                </p>
+              </div>
+            </div>
+
+            <div class="submission-actions" *ngIf="assignment.submittedFile">
+              <a href="#" (click)="downloadFile(assignment.submittedFile, $event)" class="download-link">
+                <span class="material-icons">download</span>
+                Download Submitted File
+              </a>
+
+              <button *ngIf="assignment.status !== 'graded'" class="btn-text" (click)="resubmitAssignment(assignment)">
+                <span class="material-icons">replay</span>
+                Resubmit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-assignments" *ngIf="!assignments || assignments.length === 0">
+        <span class="material-icons">assignment_turned_in</span>
+        <h3>No Assignments Assigned</h3>
+        <p>You don't have any pending assignments right now.</p>
+        <p>Check back later or contact your instructor if you're expecting an assignment.</p>
+      </div>
+    </section>
+
+    <!-- Active Quizzes Section - ONLY QUIZZES WITH REMAINING TIME -->
+    <section class="dashboard-section quizzes">
+      <div class="section-header">
+        <h2>
+          <span class="material-icons">quiz</span>
+          Active Quizzes
+          <span class="view-all" (click)="viewAllQuizzes()">
+            View All <span class="material-icons">chevron_right</span>
+          </span>
+        </h2>
+        <button (click)="refreshQuizzes()" class="refresh-btn">
+          <span class="material-icons">refresh</span> Refresh
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loadingQuizzes" class="loading-state">
+        <div class="spinner">
+          <span class="material-icons spinning">hourglass_empty</span>
+        </div>
+        <h3>Loading Quizzes</h3>
+        <p>Checking for active quizzes...</p>
+      </div>
+
+      <!-- No Active Quizzes State -->
+      <div *ngIf="!loadingQuizzes && activeQuizzes.length === 0" class="no-quizzes-state">
+        <div class="no-quizzes-icon">
+          <span class="material-icons">timer_off</span>
+        </div>
+        <h3>No Active Quizzes</h3>
+        <p class="no-quizzes-message">
+          {{ quizErrorMessage || 'There are no quizzes with remaining time available.' }}
+        </p>
+        <p class="quiz-availability-info">
+          <span class="material-icons">info</span>
+          Quizzes with expired due dates are not shown here
+        </p>
+      </div>
+
+      <!-- Active Quiz Cards - ONLY QUIZZES WITH REMAINING TIME -->
+      <div class="quiz-cards" *ngIf="!loadingQuizzes && activeQuizzes.length > 0">
+        <div class="quiz-card active-quiz" *ngFor="let quiz of activeQuizzes">
+          <div class="quiz-header">
+            <div class="quiz-title-section">
+              <h3>{{ quiz.title }}</h3>
+              <span class="quiz-badge active">
+                <span class="material-icons">timer</span>
+                Active
+              </span>
+            </div>
+            <div class="quiz-meta">
+              <span class="subject-badge">{{ quiz.subject_name }}</span>
+              <span class="topic-tag">{{ quiz.topic }}</span>
+            </div>
+          </div>
+
+          <!-- Replace your quiz-info-grid section with this fixed version -->
+
+          <div class="quiz-info-grid">
+            <div class="info-item">
+              <span class="material-icons">help_outline</span>
+              <div class="info-content">
+                <span class="info-label">Questions</span>
+                <span class="info-value">{{ quiz.total_questions }}</span>
+              </div>
+            </div>
+
+            <div class="info-item">
+              <span class="material-icons">star</span>
+              <div class="info-content">
+                <span class="info-label">Total Marks</span>
+                <span class="info-value">{{ quiz.total_marks }}</span>
+              </div>
+            </div>
+
+            <div class="info-item">
+              <span class="material-icons">timer</span>
+              <div class="info-content">
+                <span class="info-label">Duration</span>
+                <span class="info-value">{{ getQuizTimeLimitDisplay(quiz) }}</span>
+              </div>
+            </div>
+
+            <div class="info-item" *ngIf="quiz.due_date">
+              <span class="material-icons">event</span>
+              <div class="info-content">
+                <span class="info-label">Due Date</span>
+                <span class="info-value">{{ quiz.due_date | date:'MMM d, h:mm a' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time Remaining -->
+          <div class="time-remaining" *ngIf="quiz.due_date || quiz.available_until" [class.urgent]="isTimeUrgent(quiz)">
+            <span class="material-icons">access_time</span>
+            <span>{{ getTimeRemaining(quiz) }}</span>
+          </div>
+
+          <!-- Quiz Duration Info -->
+          <div class="quiz-duration-info">
+            <span class="material-icons">schedule</span>
+            <span>Complete within <strong>{{ getQuizTimeLimitDisplay(quiz) }}</strong></span>
+          </div>
+
+          <!-- Teacher Info -->
+          <div class="teacher-info" *ngIf="quiz.teacher_name">
+            <span class="material-icons">person</span>
+            <span>Assigned by: <strong>{{ quiz.teacher_name }}</strong></span>
+          </div>
+          <div class="quiz-footer">
+            <button class="start-quiz-btn" (click)="startQuiz(quiz)">
+              <span class="material-icons">play_arrow</span>
+              Start Quiz
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Enhanced Feedback Section -->
+    <section class="dashboard-section feedback">
+      <div class="section-header">
+        <h2>
+          <span class="material-icons">analytics</span>
+          Performance Analytics
+          <span *ngIf="recentFeedbacks.length > 0" class="live-badge">
+            <span class="pulse"></span>
+            LIVE FEEDBACK
+          </span>
+        </h2>
+        <button (click)="navigateToDetailedFeedback()" class="view-all-btn" routerLink="/student-feedback">
+          Detailed Analysis <span class="material-icons">chevron_right</span>
+        </button>
+      </div>
+
+      <!-- Enhanced Feedback Summary -->
+      <div class="feedback-summary">
+        <!-- Overall Performance Card -->
+        <div class="summary-card performance-overview">
+          <div class="summary-header">
+            <span class="material-icons">trending_up</span>
+            <h3>Overall Performance</h3>
+          </div>
+          <div class="summary-content">
+            <div class="performance-metric main-metric">
+              <span class="metric-value">{{ overallPerformance.average_score || 0 }}%</span>
+              <span class="metric-label">Average Score</span>
+              <span class="metric-trend" *ngIf="overallPerformance.improvement_trend > 0">
+                +{{ overallPerformance.improvement_trend }}% improvement
+              </span>
+            </div>
+            <div class="performance-stats">
+              <div class="stat">
+                <span class="stat-number">{{ overallPerformance.total_quizzes || 0 }}</span>
+                <span class="stat-label">Quizzes</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number">{{ overallPerformance.class_rank || 'N/A' }}</span>
+                <span class="stat-label">Class Rank</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number">{{ overallPerformance.total_students || 0 }}</span>
+                <span class="stat-label">Total Students</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weak Topics Card -->
+        <div class="summary-card weak-topics" *ngIf="overallPerformance.weak_topics.length">
+          <div class="summary-header">
+            <span class="material-icons">warning</span>
+            <h3>Focus Areas</h3>
+          </div>
+          <div class="weak-topics-list">
+            <div *ngFor="let topic of getWeakTopicsForDisplay()" class="topic-item">
+              <div class="topic-info">
+                <span class="topic-name">{{ topic.topic }}</span>
+                <span class="mistake-count">{{ topic.mistakes }} mistakes</span>
+              </div>
+              <div class="topic-actions">
+                <button class="study-btn" (click)="navigateToDetailedFeedback()">
+                  <span class="material-icons">school</span>
+                  Study
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer" *ngIf="overallPerformance.weak_topics.length > 3">
+            <a (click)="navigateToDetailedFeedback()" class="view-more">
+              +{{ overallPerformance.weak_topics.length - 3 }} more topics to improve
+            </a>
+          </div>
+        </div>
+
+        <!-- Recent Quiz Results Card -->
+        <div class="summary-card recent-results" *ngIf="recentFeedbacks.length">
+          <div class="summary-header">
+            <span class="material-icons">history</span>
+            <h3>Recent Quiz Results</h3>
+          </div>
+          <div class="recent-quizzes-list">
+            <div *ngFor="let feedback of getRecentQuizResults()" class="recent-quiz">
+              <div class="quiz-info">
+                <div class="quiz-title">{{ feedback.title }}</div>
+                <div class="quiz-meta">
+                  <span class="quiz-date">{{ feedback.date | date:'MMM d' }}</span>
+                  <span class="quiz-score {{ getPerformanceColor(feedback.score, feedback.totalQuestions) }}">
+                    {{ feedback.score }}/{{ feedback.totalQuestions }}
+                  </span>
+                </div>
+              </div>
+              <button class="feedback-btn" (click)="navigateToDetailedFeedback(feedback.id)">
+                <span class="material-icons">insights</span>
+                Details
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Improvement Tips -->
+        <div class="summary-card improvement-tips">
+          <div class="summary-header">
+            <span class="material-icons">lightbulb</span>
+            <h3>Quick Study Tips</h3>
+          </div>
+          <div class="tips-list">
+            <div class="tip-item">
+              <span class="material-icons">schedule</span>
+              <span>Review mistakes within 24 hours for better retention</span>
+            </div>
+            <div class="tip-item">
+              <span class="material-icons">practice</span>
+              <span>Focus on weak topics identified in your feedback</span>
+            </div>
+            <div class="tip-item">
+              <span class="material-icons">timer</span>
+              <span>Take regular breaks during study sessions</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <a (click)="navigateToDetailedFeedback()" class="view-more">
+              Get personalized study plan
+            </a>
+          </div>
+        </div>
+
+        <!-- Pending Quizzes Card -->
+        <div class="summary-card pending-grading" *ngIf="pendingQuizzes.length > 0">
+          <div class="summary-header">
+            <span class="material-icons">hourglass_empty</span>
+            <h3>Being Graded</h3>
+          </div>
+          <div class="pending-quizzes-list">
+            <div *ngFor="let quiz of pendingQuizzes" class="pending-quiz">
+              <div class="quiz-info">
+                <div class="quiz-title">Quiz {{ quiz.quizId }}</div>
+                <div class="grading-progress">
+                  <div class="progress-bar">
+                    <div class="progress" [style.width.%]="quiz.progress || 0"></div>
+                  </div>
+                  <span class="progress-text">{{ quiz.progress || 0 }}% graded</span>
+                </div>
+              </div>
+              <span class="estimated-time" *ngIf="quiz.estimatedTime">
+                ~{{ quiz.estimatedTime }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Links -->
+    <section class="dashboard-section quick-links">
+      <h2>
+        <span class="material-icons">bolt</span>
+        Quick Actions
+      </h2>
+      <div class="action-grid">
+        <a class="action-card" routerLink="/courses">
+          <span class="material-icons">school</span>
+          <span>My Courses</span>
+        </a>
+        <a class="action-card" routerLink="/calendar">
+          <span class="material-icons">calendar_today</span>
+          <span>Academic Calendar</span>
+        </a>
+        <a class="action-card" (click)="navigateToDetailedFeedback()">
+          <span class="material-icons">analytics</span>
+          <span>Performance Analytics</span>
+        </a>
+        <a class="action-card" routerLink="/study-resources">
+          <span class="material-icons">library_books</span>
+          <span>Study Resources</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

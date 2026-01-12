@@ -1,0 +1,100 @@
+<div class="popup-overlay" (click)="close()">
+  <div class="popup-container" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2>Assign Quiz to Students</h2>
+      <button class="close-btn" (click)="close()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="quizForm" (ngSubmit)="onSubmit()" class="quiz-form">
+      <div class="form-group">
+        <label for="quizTitle">Quiz Title</label>
+        <input 
+          type="text" 
+          id="quizTitle" 
+          formControlName="title" 
+          placeholder="Enter quiz title"
+          [class.error]="isSubmitted && quizForm.get('title')?.invalid">
+        <div class="error-message" *ngIf="isSubmitted && quizForm.get('title')?.invalid">
+          <span *ngIf="quizForm.get('title')?.errors?.['required']">Title is required</span>
+          <span *ngIf="quizForm.get('title')?.errors?.['minlength']">Title must be at least 3 characters</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="quizDescription">Description</label>
+        <textarea 
+          id="quizDescription" 
+          formControlName="description" 
+          rows="3"
+          placeholder="Briefly describe the quiz"
+          [class.error]="isSubmitted && quizForm.get('description')?.invalid"></textarea>
+        <div class="error-message" *ngIf="isSubmitted && quizForm.get('description')?.invalid">
+          <span *ngIf="quizForm.get('description')?.errors?.['required']">Description is required</span>
+          <span *ngIf="quizForm.get('description')?.errors?.['minlength']">Description must be at least 10 characters</span>
+        </div>
+      </div>
+
+      <!-- Subject Selection -->
+      <div class="form-group">
+        <label for="subjectSelect">Subject</label>
+        <div *ngIf="isLoading" class="loading-indicator">
+          <i class="fas fa-spinner fa-spin"></i> Loading subjects...
+        </div>
+        <select 
+          id="subjectSelect" 
+          formControlName="subject"
+          [class.error]="isSubmitted && quizForm.get('subject')?.invalid"
+          *ngIf="!isLoading">
+          <option value="">Select a subject</option>
+          <option *ngFor="let subject of subjects" [value]="subject.id || subject.name">
+            {{ subject.name || subject.title }}
+          </option>
+        </select>
+        <div *ngIf="subjects.length === 0 && !isLoading" class="no-subjects-message">
+          <i class="fas fa-exclamation-triangle"></i>
+          Unable to load subjects. Please try again later.
+        </div>
+        <div class="error-message" *ngIf="isSubmitted && quizForm.get('subject')?.invalid">
+          Please select a subject
+        </div> 
+      </div>
+
+      <!-- Time Limit (Quiz Duration) -->
+      <!-- Add to the timeLimit field -->
+      <div class="form-group">
+        <label for="timeLimit">Time Limit (for quiz attempt)</label>
+        <select 
+          id="timeLimit" 
+          formControlName="timeLimit"
+          [class.error]="isSubmitted && quizForm.get('timeLimit')?.invalid">
+          <option value="">Select time limit</option>
+          <option *ngFor="let option of timeOptions" [value]="option.value">{{ option.label }}</option>
+        </select>
+        <div class="error-message" *ngIf="isSubmitted && quizForm.get('timeLimit')?.invalid">
+          Please select a time limit
+        </div>
+        <small class="help-text">This determines how long students have to complete the quiz</small>
+      </div>
+      <!-- Due Date (Quiz Availability) -->
+      <div class="form-group">
+        <label for="dueDate">Due Date</label>
+        <input 
+          type="date" 
+          id="dueDate" 
+          formControlName="dueDate"
+          [class.error]="isSubmitted && quizForm.get('dueDate')?.invalid"
+          [min]="getTodayDate()">
+        <div class="error-message" *ngIf="isSubmitted && quizForm.get('dueDate')?.invalid">
+          Please select a due date
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Assign Quiz</button>
+      </div>
+    </form>
+  </div>
+</div>

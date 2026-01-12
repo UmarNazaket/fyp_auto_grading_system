@@ -1,0 +1,146 @@
+<div class="assignments-container">
+  <div class="assignments-header">
+    <h2>My Assignments</h2>
+    <div class="search-bar">
+      <input 
+        type="text" 
+        [(ngModel)]="searchQuery" 
+        (input)="filterAssignments()" 
+        placeholder="Search assignments..."
+      >
+      <i class="search-icon">🔍</i>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button 
+      *ngFor="let tab of tabs" 
+      [class.active]="activeTab === tab"
+      (click)="setActiveTab(tab)"
+    >
+      {{ tab | titlecase }}
+    </button>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">Loading assignments...</div>
+  
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <!-- PDF Viewer Modal -->
+  <div *ngIf="showPdfViewer" class="pdf-viewer-modal">
+    <div class="pdf-viewer-header">
+      <h3>{{ currentPdfTitle }}</h3>
+      <button class="close-btn" (click)="closePdfViewer()">×</button>
+    </div>
+    <div class="pdf-viewer-content">
+      <iframe 
+        [src]="pdfViewerUrl" 
+        width="100%" 
+        height="600px"
+        style="border: none;"
+        title="PDF Viewer"
+      >
+        Your browser does not support PDF viewing. 
+        Please <a [href]="pdfViewerUrl" download>download the PDF</a> instead.
+      </iframe>
+    </div>
+    <div class="pdf-viewer-footer">
+      <button class="btn btn-secondary" (click)="closePdfViewer()">Close</button>
+      <button class="btn btn-primary" (click)="downloadCurrentPdf()">
+        <i class="material-icons">download</i> Download PDF
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="!isLoading && !error">
+    <div *ngIf="filteredAssignments.length === 0" class="no-assignments">
+      No assignments found.
+    </div>
+
+    <div *ngFor="let assignment of filteredAssignments" class="assignment-card">
+      <div class="assignment-header">
+        <h3>{{ assignment.title }}</h3>
+        <span class="status" [ngClass]="getStatusClass(assignment.status)">
+          {{ assignment.status | titlecase }}
+        </span>
+      </div>
+      
+      <div class="assignment-meta">
+        <span class="course">{{ assignment.subject_name || 'No Subject' }}</span>
+        <span class="due-date">
+          Due: {{ formatDate(assignment.dueDate || assignment.due_date) }}
+          <span *ngIf="assignment.status === 'late'" class="late-text">(Late)</span>
+        </span>
+      </div>
+      
+      <p class="description">{{ assignment.description || 'No description provided' }}</p>
+
+      <!-- Teacher's Files Section -->
+      <div *ngIf="assignment.teacher_files?.length" class="teacher-files">
+        <h4>Assignment Files:</h4>
+        <div *ngFor="let file of assignment.teacher_files; let i = index" class="file-item">
+          <div class="file-actions">
+            <!-- View in Modal Button -->
+            <button class="view-btn" (click)="openPdfViewer(file, assignment.title)">
+              <i class="material-icons">visibility</i> View PDF
+            </button>
+            
+            <!-- Open in New Tab Button -->
+            <button class="open-btn" (click)="viewPdfInNewTab(file)">
+              <i class="material-icons">open_in_new</i> Open in New Tab
+            </button>
+            
+            <!-- Download Button -->
+            <button class="download-btn primary" (click)="downloadTeacherFile(assignment, file)">
+              <i class="material-icons">download</i> Download PDF
+            </button>
+          </div>
+          
+          <div class="file-info">
+            <span class="file-name">{{ file.name || 'Assignment File' }}</span>
+            <span class="file-type">{{ getFileTypeDisplay(file.type) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Submission Section -->
+      <div *ngIf="assignment.status === 'pending' || assignment.status === 'late'" class="submission-area">
+        <input 
+          type="file" 
+          (change)="onFileSelected($event)" 
+          [id]="'file-' + assignment.id"
+          style="display: none;"
+        >
+        <label [for]="'file-' + assignment.id" class="file-upload-btn">
+          <i class="material-icons">attach_file</i> Choose File
+        </label>
+        <span class="file-name">{{ selectedFile?.name || 'No file chosen' }}</span>
+        <button 
+          class="submit-btn" 
+          [disabled]="!selectedFile"
+          (click)="submitAssignment(assignment)"
+        >
+          <i class="material-icons">send</i> Submit
+        </button>
+      </div>
+      
+      <div *ngIf="assignment.status === 'submitted' || assignment.status === 'graded'" class="submission-details">
+        <!-- Fixed date display -->
+        <p>Submitted on: {{ formatDate(assignment.submission?.date) }}</p>
+        <button 
+          *ngIf="assignment.submission?.file" 
+          class="download-btn"
+          (click)="downloadSubmission(assignment)"
+        >
+          <i class="material-icons">download</i> Download Submission
+        </button>
+      </div>
+      
+      <div *ngIf="assignment.grade" class="grade-display">
+        <p>Grade: <strong>{{ assignment.grade }}</strong></p>
+      </div>
+    </div>
+  </div>
+</div>

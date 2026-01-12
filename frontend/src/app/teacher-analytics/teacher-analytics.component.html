@@ -1,0 +1,139 @@
+<!-- teacher-analytics.component.html -->
+<div class="teacher-analytics-container">
+  <header class="analytics-header">
+    <h1><i class="fas fa-chart-bar"></i> Class Performance Analytics</h1>
+    <p>Track student progress and identify areas needing attention</p>
+  </header>
+
+  <!-- Time Range Filter -->
+  <div class="filter-section">
+    <label>Time Range:</label>
+    <select [(ngModel)]="timeRange" class="time-filter">
+      <option value="week">Last Week</option>
+      <option value="month">Last Month</option>
+      <option value="semester">This Semester</option>
+    </select>
+  </div>
+
+  <!-- Class Overview -->
+  <section class="class-overview">
+    <h2><i class="fas fa-users"></i> Class Overview</h2>
+    <div class="class-grid">
+      <div *ngFor="let class of classes" 
+           class="class-card card" 
+           [class.selected]="selectedClass?.className === class.className"
+           (click)="selectClass(class.className)">
+        <h3>{{class.className}}</h3>
+        <div class="class-stats">
+          <div class="stat">
+            <span class="value">{{class.averageScore}}%</span>
+            <span class="label">Avg Score</span>
+          </div>
+          <div class="stat">
+            <span class="value">{{class.totalStudents}}</span>
+            <span class="label">Students</span>
+          </div>
+          <div class="stat">
+            <span class="value">{{class.completedQuizzes}}</span>
+            <span class="label">Quizzes</span>
+          </div>
+        </div>
+        <div class="performance-indicator">
+          <div class="performance-bar">
+            <div class="fill" [style.width.%]="class.averageScore" 
+                 [class]="getPerformanceColor(class.averageScore)"></div>
+          </div>
+          <span class="performance-text {{getPerformanceColor(class.averageScore)}}">
+            {{getPerformanceColor(class.averageScore).toUpperCase()}}
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Class Details -->
+  <section *ngIf="selectedClass" class="class-details card">
+    <h2>{{selectedClass.className}} - Performance Analysis</h2>
+    
+    <div class="topic-navigation">
+      <button *ngFor="let topic of selectedClass.topicPerformance" 
+              class="topic-btn" 
+              [class.active]="selectedTopic === topic.topic"
+              (click)="selectTopic(topic.topic)">
+        {{topic.topic}}
+        <span class="score {{getPerformanceColor(topic.averageScore)}}">
+          {{topic.averageScore}}%
+        </span>
+      </button>
+    </div>
+
+    <!-- Topic Performance Details -->
+    <div *ngIf="selectedTopic" class="topic-details">
+      <div class="topic-header">
+        <h3>{{selectedTopic}} Performance</h3>
+        <span class="overall-score {{getPerformanceColor(getTopicPerformance(selectedTopic)?.averageScore || 0)}}">
+          Class Average: {{getTopicPerformance(selectedTopic)?.averageScore}}%
+        </span>
+      </div>
+
+      <!-- Common Mistakes -->
+      <div class="common-mistakes">
+        <h4><i class="fas fa-exclamation-triangle"></i> Common Mistakes</h4>
+        <div *ngFor="let mistake of getTopicPerformance(selectedTopic)?.commonMistakes" class="mistake-card">
+          <div class="mistake-header">
+            <span class="frequency">{{mistake.percentage}}% of students</span>
+            <span class="count">{{mistake.frequency}} students</span>
+          </div>
+          <div class="mistake-content">
+            <p class="question">{{mistake.question}}</p>
+            <div class="answers">
+              <div class="incorrect-answer">
+                <strong>Common wrong answer:</strong> {{mistake.incorrectAnswer}}
+              </div>
+              <div class="correct-answer">
+                <strong>Correct answer:</strong> {{mistake.correctAnswer}}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Struggling Students -->
+      <div class="struggling-students" *ngIf="getTopicPerformance(selectedTopic)?.strugglingStudents?.length">
+        <h4><i class="fas fa-user-graduate"></i> Students Needing Help</h4>
+        <div class="students-list">
+          <div *ngFor="let student of getTopicPerformance(selectedTopic)?.strugglingStudents" class="student-item">
+            <span class="student-name">{{student}}</span>
+            <button class="btn-view" (click)="viewStudentProgress(student)">
+              <i class="fas fa-eye"></i> View Progress
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Topic Comparison Chart -->
+    <div class="topic-comparison">
+      <h4>Topic Performance Comparison</h4>
+      <div class="comparison-chart">
+        <div *ngFor="let topic of selectedClass.topicPerformance" class="chart-item">
+          <div class="topic-name">{{topic.topic}}</div>
+          <div class="chart-bar">
+            <div class="bar-fill" [style.width.%]="topic.averageScore" 
+                 [class]="getPerformanceColor(topic.averageScore)"></div>
+            <span class="bar-value">{{topic.averageScore}}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Student Progress Modal (simplified) -->
+  <div class="empty-state" *ngIf="!selectedClass">
+    <div class="empty-content">
+      <i class="fas fa-chart-line"></i>
+      <h3>Select a class to view analytics</h3>
+      <p>Choose a class from the overview to see detailed performance metrics</p>
+    </div>
+  </div>
+</div>

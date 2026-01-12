@@ -1,0 +1,166 @@
+<body>
+  <!-- Animated Background Container -->
+  <div class="background-container">
+    <!-- Animated gradient background -->
+    <div class="background-gradient"></div>
+
+    <!-- Optional: Animated shapes overlay -->
+    <div class="animated-shapes">
+      <div class="shape shape-1"></div>
+      <div class="shape shape-2"></div>
+      <div class="shape shape-3"></div>
+      <div class="shape shape-4"></div>
+    </div>
+  </div>
+
+  <div class="auth-container">
+    <div class="logo-container">
+      <div class="logo">IA</div>
+      <h1>Create Account</h1>
+      <p class="auth-subtitle">
+        <span>Join us to experience AI-Powered Education</span>
+      </p>
+
+      <div class="auth-features" style="margin-top: 20px; width: 100%;">
+        <div class="feature">
+          <i class="fas fa-user-plus"></i>
+          <h3>Quick Registration</h3>
+          <p>Get started in seconds with your university credentials</p>
+        </div>
+        <div class="feature">
+          <i class="fas fa-shield-alt"></i>
+          <h3>Secure Access</h3>
+          <p>Your data is protected with enterprise-grade security</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-container">
+      @if (!isSuccessful) {
+      <form name="form" (ngSubmit)="f.form.valid && onSubmit()" #f="ngForm" novalidate class="auth-form">
+
+        <!-- University ID -->
+        <div class="form-group">
+          <label for="university_id">
+            <i class="fas fa-id-card"></i> University ID
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-id-card"></i>
+            </span>
+            <input type="text" class="form-control" name="university_id" [(ngModel)]="form.university_id" required
+              pattern="^[0-9]+@iqraisb\.edu\.pk$" #university_id="ngModel" placeholder="e.g. 12345@iqraisb.edu.pk"
+              [ngClass]="{ 'is-invalid': f.submitted && university_id.errors }" />
+          </div>
+          @if (university_id.errors && f.submitted) {
+          <div class="invalid-feedback">
+            @if (university_id.errors['required']) {
+            <div>University ID is required</div>
+            }
+            @if (university_id.errors['pattern']) {
+            <div>Must be like 12345&#64;iqraisb.edu.pk</div>
+            }
+          </div>
+          }
+        </div>
+
+        <!-- Name Field -->
+        <div class="form-group">
+          <label for="name">
+            <i class="fas fa-user"></i> Full Name
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-user"></i>
+            </span>
+            <input type="text" class="form-control" name="name" [(ngModel)]="form.name" required minlength="2"
+              #name="ngModel" placeholder="Enter your full name"
+              [ngClass]="{ 'is-invalid': f.submitted && name.errors }" />
+          </div>
+          @if (name.errors && f.submitted) {
+          <div class="invalid-feedback">
+            @if (name.errors['required']) {
+            <div>Name is required</div>
+            }
+            @if (name.errors['minlength']) {
+            <div>Name must be at least 2 characters</div>
+            }
+          </div>
+          }
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="password">
+            <i class="fas fa-lock"></i> Password
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-lock"></i>
+            </span>
+            <input type="password" class="form-control" name="password" [(ngModel)]="form.password" required
+              minlength="6" #password="ngModel" placeholder="Choose a password"
+              [ngClass]="{ 'is-invalid': f.submitted && password.errors }" />
+          </div>
+          @if (password.errors && f.submitted) {
+          <div class="invalid-feedback">
+            @if (password.errors['required']) {
+            <div>Password is required</div>
+            }
+            @if (password.errors['minlength']) {
+            <div>Password must be at least 6 characters</div>
+            }
+          </div>
+          }
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="form-group">
+          <label for="confirmPassword">
+            <i class="fas fa-check-double"></i> Confirm Password
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">
+              <i class="fas fa-check-double"></i>
+            </span>
+            <input type="password" class="form-control" name="confirmPassword" [(ngModel)]="form.confirmPassword"
+              required #confirmPassword="ngModel" placeholder="Confirm your password"
+              [ngClass]="{ 'is-invalid': f.submitted && form.password !== form.confirmPassword }" />
+          </div>
+          @if (f.submitted && form.password !== form.confirmPassword) {
+          <div class="invalid-feedback">
+            <div>Passwords do not match</div>
+          </div>
+          }
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-group">
+          <button class="btn btn-login" type="submit">
+            <i class="fas fa-user-plus"></i> Sign Up
+          </button>
+        </div>
+
+        @if (f.submitted && isSignUpFailed) {
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-circle"></i> Signup failed!<br />{{ errorMessage }}
+        </div>
+        }
+
+        <div class="auth-footer">
+          <p>Already have an account? <a routerLink="/login">Log in here</a></p>
+        </div>
+
+      </form>
+      } @else {
+      <div class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        Your registration is successful!
+      </div>
+      <div class="auth-footer">
+        <p><a routerLink="/login">Proceed to Login</a></p>
+      </div>
+      }
+    </div>
+  </div>
+</body>

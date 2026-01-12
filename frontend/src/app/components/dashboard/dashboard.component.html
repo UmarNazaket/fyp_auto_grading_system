@@ -1,0 +1,18 @@
+<div class="dashboard-container">
+    <header class="dashboard-header">
+    <h1>Welcome, {{ username }}!</h1>
+    <button (click)="logout()" class="logout-button">Logout</button>
+    </header>
+
+    <section class="roles-section">
+    <h2>Your Roles</h2>
+    <ul>
+      <li *ngFor="let role of roles">{{ role }}</li>
+    </ul>
+    </section>
+
+    <section class="dashboard-content">
+    <p>This is your dashboard where you can manage your profile and access intelligent auto grading features.</p>
+    </section>
+</div>
+
