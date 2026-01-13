@@ -1,6 +1,8 @@
 // studentController.js - COMPLETE VERSION
 const pool = require('../connection');
 const { promisify } = require('util');
+const { uploadPdfToCloudinary } = require('./cloudinaryController');
+const { generateQuizFeedback } = require('./gptController');
 
 // Promisify pool.query for async/await usage
 const query = promisify(pool.query).bind(pool);
@@ -229,12 +231,73 @@ const studentController = {
 
       const percentage = (total_score / total_marks) * 100;
 
-      // Update attempt
+      // Gather data for AI feedback generation
+      const quizDetails = await connection.queryAsync(
+        'SELECT title, topic FROM quizzes WHERE id = ?',
+        [quiz_id]
+      );
+
+      const questions = await connection.queryAsync(`
+        SELECT qq.id, qq.question_text, qq.marks
+        FROM quiz_questions qq
+        WHERE qq.quiz_id = ?
+        ORDER BY qq.question_order
+      `, [quiz_id]);
+
+      // Get student answers with option texts
+      const studentAnswersWithDetails = await connection.queryAsync(`
+        SELECT 
+          qaa.question_id,
+          qaa.selected_option_id,
+          qaa.is_correct,
+          selected_opt.option_text as selected_option_text,
+          correct_opt.option_text as correct_option_text
+        FROM quiz_attempt_answers qaa
+        LEFT JOIN quiz_question_options selected_opt ON qaa.selected_option_id = selected_opt.id
+        LEFT JOIN quiz_question_options correct_opt ON correct_opt.question_id = qaa.question_id AND correct_opt.is_correct = 1
+        WHERE qaa.attempt_id = ?
+      `, [attempt_id]);
+
+      // Generate AI feedback
+      let feedbackJson = null;
+      try {
+        const correct_answers = answers.filter((_, idx) => studentAnswersWithDetails[idx]?.is_correct).length;
+        const incorrect_answers = answers.length - correct_answers;
+
+        const feedback = await generateQuizFeedback(
+          {
+            title: quizDetails[0].title,
+            topic: quizDetails[0].topic,
+            questions: questions
+          },
+          studentAnswersWithDetails,
+          {
+            total_score,
+            percentage,
+            total_questions: questions.length,
+            correct_answers,
+            incorrect_answers
+          }
+        );
+
+        feedbackJson = JSON.stringify(feedback);
+        console.log('AI Feedback generated successfully');
+      } catch (feedbackError) {
+        console.error('Failed to generate AI feedback:', feedbackError);
+        // Continue without feedback - don't fail the submission
+        feedbackJson = JSON.stringify({
+          overall_performance: `You scored ${percentage.toFixed(1)}% on this quiz.`,
+          suggestions: ["Review your answers and study the topics covered."],
+          encouragement: "Keep practicing to improve!"
+        });
+      }
+
+      // Update attempt with score and feedback
       await connection.queryAsync(
         `UPDATE quiz_attempts 
-         SET submitted_at = NOW(), time_taken = ?, total_score = ?, percentage = ?, status = 'submitted'
+         SET submitted_at = NOW(), time_taken = ?, total_score = ?, percentage = ?, feedback = ?, status = 'submitted'
          WHERE id = ?`,
-        [time_taken, total_score, percentage, attempt_id]
+        [time_taken, total_score, percentage, feedbackJson, attempt_id]
       );
 
       await connection.commitAsync();
@@ -244,7 +307,8 @@ const studentController = {
         message: 'Quiz submitted successfully',
         total_score,
         percentage: percentage.toFixed(2),
-        attempt_id: attempt_id
+        attempt_id: attempt_id,
+        feedback: feedbackJson ? JSON.parse(feedbackJson) : null
       });
 
     } catch (error) {
@@ -295,12 +359,15 @@ const studentController = {
     try {
       const assignments = await query(`
         SELECT 
-          a.id, a.title, a.description, a.topic,a.file_name, a.file_path, a.assignment_type,
-          a.total_marks, a.due_date, a.allow_late_submission, a.created_at,
+          a.id, a.title, a.description, a.topic, a.file_name, a.file_path, a.assignment_type,
+          a.total_marks, a.due_date, a.allow_late_submission, a.created_at, a.teacher_id,
           s.name as subject_name, s.code as subject_code,
-          asub.id as submission_id, asub.status, asub.marks_obtained, asub.percentage
+          t.name as teacher_name,
+          asub.id as submission_id, asub.status, asub.marks_obtained, asub.percentage,
+          asub.feedback, asub.file_path as submission_file_path, asub.file_name as submission_file_name
         FROM assignments a
         JOIN subjects s ON a.subject_id = s.id
+        JOIN users t ON a.teacher_id = t.id
         JOIN student_enrollments se ON s.id = se.subject_id AND se.student_id = ? AND se.status = 'active'
         LEFT JOIN assignment_submissions asub ON a.id = asub.assignment_id AND asub.student_id = ?
         WHERE a.is_active = 1
@@ -318,8 +385,21 @@ const studentController = {
   // Submit assignment
   submitAssignment: async (req, res) => {
     const { assignment_id } = req.params;
-    const { submission_text, file_path, file_name } = req.body;
+    const { submission_text } = req.body;
     const student_id = req.user.id;
+    const file = req.file;
+
+    console.log('=== ASSIGNMENT SUBMISSION ===');
+    console.log('Assignment ID:', assignment_id);
+    console.log('Student ID:', student_id);
+    console.log('File received:', file ? 'YES' : 'NO');
+    if (file) {
+      console.log('File details:', {
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size
+      });
+    }
 
     try {
       // Check if assignment exists and is available
@@ -351,17 +431,54 @@ const studentController = {
         return res.status(400).json({ message: 'Assignment already submitted' });
       }
 
+      // Validate file is provided
+      if (!file) {
+        return res.status(400).json({ message: 'Please select a file to upload' });
+      }
+
+      // Validate file type (PDF)
+      if (file.mimetype !== 'application/pdf') {
+        return res.status(400).json({ message: 'Only PDF files are allowed' });
+      }
+
+      // Validate file size (10MB limit)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        return res.status(400).json({ message: 'File size exceeds 10MB limit' });
+      }
+
+      let filePath = null;
+      let fileName = null;
+
+      try {
+        // Upload to Cloudinary
+        const uploadResult = await uploadPdfToCloudinary(file, 'student-submissions');
+
+        // Store Cloudinary URL and original filename
+        filePath = uploadResult.secure_url;
+        fileName = file.originalname;
+
+        console.log('Student submission uploaded to Cloudinary:', filePath);
+      } catch (uploadError) {
+        console.error('Cloudinary upload error:', uploadError);
+        return res.status(500).json({
+          message: 'Failed to upload file to Cloudinary',
+          error: uploadError.message
+        });
+      }
+
       // Create submission
       const result = await query(
         `INSERT INTO assignment_submissions (assignment_id, student_id, submission_text, file_path, file_name, is_late, submitted_at, status)
          VALUES (?, ?, ?, ?, ?, ?, NOW(), 'submitted')`,
-        [assignment_id, student_id, submission_text, file_path, file_name, is_late]
+        [assignment_id, student_id, submission_text, filePath, fileName, is_late]
       );
 
       res.json({
         success: true,
         message: 'Assignment submitted successfully',
-        submission_id: result.insertId
+        submission_id: result.insertId,
+        file_url: filePath
       });
 
     } catch (error) {
@@ -673,6 +790,7 @@ const studentController = {
           qa.percentage,
           qa.time_taken,
           qa.status,
+          qa.feedback,
           q.title as quiz_title,
           q.total_marks,
           q.total_questions
@@ -699,6 +817,16 @@ const studentController = {
           const totalAnswered = answers[0]?.total_answered || 0;
           const correctAnswers = answers[0]?.correct_answers || 0;
 
+          // Parse AI feedback from database if it exists
+          let parsedFeedback = null;
+          if (attempt.feedback) {
+            try {
+              parsedFeedback = JSON.parse(attempt.feedback);
+            } catch (e) {
+              console.error('Error parsing feedback JSON:', e);
+            }
+          }
+
           return {
             attempt_id: attempt.attempt_id.toString(),
             quiz_id: attempt.quiz_id.toString(),
@@ -711,29 +839,7 @@ const studentController = {
             time_spent: Math.round((attempt.time_taken || 0) / 60),
             submitted_at: attempt.submitted_at,
             status: 'graded',
-            feedback: {
-              feedback_id: `fb-${attempt.attempt_id}`,
-              teacher_name: 'Auto-Generated',
-              overall_comments: `You scored ${attempt.percentage?.toFixed(1) || 0}% on this quiz with ${correctAnswers} correct answers out of ${attempt.total_questions || totalAnswered} questions.`,
-              strengths: correctAnswers > 0 ? [
-                `Answered ${correctAnswers} questions correctly`,
-                'Shows understanding of key concepts',
-                'Good attempt overall'
-              ] : ['Keep practicing to improve'],
-              areas_for_improvement: (attempt.total_questions - correctAnswers) > 0 ? [
-                `Review ${attempt.total_questions - correctAnswers} questions`,
-                'Practice similar problems',
-                'Focus on understanding mistakes'
-              ] : ['Excellent work!'],
-              question_feedback: [],
-              suggestions: [
-                'Review the questions you missed',
-                'Practice similar quiz questions',
-                'Focus on understanding the concepts behind mistakes'
-              ],
-              feedback_date: attempt.submitted_at,
-              rating: Math.max(1, Math.min(5, Math.floor((attempt.percentage || 0) / 20)))
-            }
+            feedback: parsedFeedback // Use AI-generated feedback from database
           };
         })
       );

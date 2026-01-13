@@ -275,8 +275,9 @@ export class QuizzesComponent implements OnInit {
       type: 'multiple_choice',
       marks: 1,
       options: question.options, // Simple string array
+      correctOption: question.correctOption, // Primary field for backend
       correctAnswer: question.correctOption,
-      correct_option: question.correctOption, // Sending both
+      correct_option: question.correctOption, // Sending all variants for compatibility
       question_order: index + 1
     }));
 

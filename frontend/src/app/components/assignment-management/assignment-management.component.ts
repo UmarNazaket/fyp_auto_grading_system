@@ -540,9 +540,9 @@ export class AssignmentManagementComponent implements OnInit {
             totalQuestions: a.questions?.length || 0,
             totalMarks: a.total_marks || a.max_marks || 0,
             status: a.status || 'draft',
-            submissions: a.submissions_count || a.submissions || 0,
-            totalStudents: 0,
-            averageScore: 0,
+            submissions: a.submissions || a.submissions_count || a.total_submissions || 0,
+            totalStudents: a.totalStudents || a.total_students || 0,
+            averageScore: parseFloat(a.averageScore) || parseFloat(a.average_score) || 0,
             createdAt: a.created_at ? new Date(a.created_at) : new Date(),
             instructions: a.instructions || a.description
           }));

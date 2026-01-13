@@ -1,8 +1,26 @@
 // routes/student.js
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
 const studentController = require('../controllers/studentController');
 const { authenticateToken, requireStudent } = require('../util/middleware/authMiddleware');
+
+// Configure multer for memory storage
+const storage = multer.memoryStorage();
+const upload = multer({
+    storage: storage,
+    limits: {
+        fileSize: 10 * 1024 * 1024, // 10MB limit
+    },
+    fileFilter: (req, file, cb) => {
+        // Accept only PDF files
+        if (file.mimetype === 'application/pdf') {
+            cb(null, true);
+        } else {
+            cb(new Error('Only PDF files are allowed'), false);
+        }
+    }
+});
 
 // Apply authentication and student middleware to all routes
 router.use(authenticateToken);
@@ -45,7 +63,7 @@ router.get('/quiz/recent-feedback', studentController.getRecentFeedbacks);
 router.get('/assignments', studentController.getAvailableAssignments);
 
 // POST /students/assignment/:assignment_id/submit - Submit assignment
-router.post('/assignment/:assignment_id/submit', studentController.submitAssignment);
+router.post('/assignment/:assignment_id/submit', upload.single('file'), studentController.submitAssignment);
 
 // GET /students/assignment-history - Get student's assignment history
 router.get('/assignment-history', studentController.getAssignmentHistory);

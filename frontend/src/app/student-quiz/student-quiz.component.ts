@@ -167,66 +167,66 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
   // In student-quiz.component.ts
-startQuiz(): void {
-  this.loading = true;
-  this.error = '';
+  startQuiz(): void {
+    this.loading = true;
+    this.error = '';
 
-  // First, start the quiz to get the attempt ID
-  this.studentService.startQuiz(this.quizId).subscribe({
-    next: (startResponse: any) => {
-      console.log('Quiz started with attempt ID:', startResponse.attempt_id);
-      this.attemptId = startResponse.attempt_id;
-      this.startTime = Date.now(); // Start the timer
-      
-      // Now fetch the questions using the quiz ID
-      this.studentService.getQuizQuestions(this.quizId).subscribe({
-        next: (response: any) => {
-          console.log('Received questions:', response);
-          const questionsData = response.questions; // Access the questions array directly from response.questions
-          
-          if (questionsData && Array.isArray(questionsData)) {
-            this.questions = questionsData.map(q => ({
-              id: q.id.toString(),
-              question_text: q.question_text,
-              marks: q.marks || 1,
-              options: q.options.map((opt: any) => ({
-                id: opt.id.toString(),
-                option_text: opt.option_text,
-                option_order: opt.option_order
-              }))
-            }));
-            
-            this.loading = false;
-            this.quizStarted = true;
-            this.startTimer();
-          } else {
-            this.error = 'No questions found in the response.';
+    // First, start the quiz to get the attempt ID
+    this.studentService.startQuiz(this.quizId).subscribe({
+      next: (startResponse: any) => {
+        console.log('Quiz started with attempt ID:', startResponse.attempt_id);
+        this.attemptId = startResponse.attempt_id;
+        this.startTime = Date.now(); // Start the timer
+
+        // Now fetch the questions using the quiz ID
+        this.studentService.getQuizQuestions(this.quizId).subscribe({
+          next: (response: any) => {
+            console.log('Received questions:', response);
+            const questionsData = response.questions; // Access the questions array directly from response.questions
+
+            if (questionsData && Array.isArray(questionsData)) {
+              this.questions = questionsData.map(q => ({
+                id: q.id.toString(),
+                question_text: q.question_text,
+                marks: q.marks || 1,
+                options: q.options.map((opt: any) => ({
+                  id: opt.id.toString(),
+                  option_text: opt.option_text,
+                  option_order: opt.option_order
+                }))
+              }));
+
+              this.loading = false;
+              this.quizStarted = true;
+              this.startTimer();
+            } else {
+              this.error = 'No questions found in the response.';
+              this.loading = false;
+            }
+          },
+          error: (error) => {
+            console.error('Error loading questions:', error);
+            this.error = 'Failed to load quiz questions.';
             this.loading = false;
           }
-        },
-        error: (error) => {
-          console.error('Error loading questions:', error);
-          this.error = 'Failed to load quiz questions.';
-          this.loading = false;
-        }
-      });
-    },
-    error: (error) => {
-      console.error('Error starting quiz:', error);
-      this.error = error.error?.message || 'Failed to start quiz.';
-      this.loading = false;
-    }
-  });
-}
-// Helper method to parse questions from the API response
-private parseQuestionsFromQuiz(questionsData: any[]): any[] {
-  return questionsData.map(q => ({
-    id: q.id,
-    question_text: q.question_text,
-    options: q.options || [],
-    marks: q.marks || 1
-  }));
-}
+        });
+      },
+      error: (error) => {
+        console.error('Error starting quiz:', error);
+        this.error = error.error?.message || 'Failed to start quiz.';
+        this.loading = false;
+      }
+    });
+  }
+  // Helper method to parse questions from the API response
+  private parseQuestionsFromQuiz(questionsData: any[]): any[] {
+    return questionsData.map(q => ({
+      id: q.id,
+      question_text: q.question_text,
+      options: q.options || [],
+      marks: q.marks || 1
+    }));
+  }
 
   private generateAttemptId(): string {
     return `attempt_${this.quizId}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -519,6 +519,23 @@ private parseQuestionsFromQuiz(questionsData: any[]): any[] {
   }
   getOptionLetter(index: number): string {
     return String.fromCharCode(65 + index);
+  }
+
+  getFormattedPercentage(): string {
+    if (!this.quizResult) return '0.0';
+    return this.quizResult.percentage.toFixed(1);
+  }
+
+  getFormattedFeedback(): string {
+    if (!this.quizResult || !this.quizResult.feedback) return '';
+
+    // If feedback is an object, try to extract a meaningful string
+    if (typeof this.quizResult.feedback === 'object') {
+      const feedbackObj = this.quizResult.feedback as any;
+      return feedbackObj.message || feedbackObj.text || feedbackObj.overall_comments || JSON.stringify(feedbackObj);
+    }
+
+    return this.quizResult.feedback;
   }
 
   ngOnDestroy(): void {

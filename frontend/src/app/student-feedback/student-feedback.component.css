@@ -38,8 +38,13 @@
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 /* Error State */
@@ -123,7 +128,7 @@
   border: 1px solid #e9ecef;
   border-radius: 10px;
   padding: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
 }
 
@@ -132,7 +137,7 @@
 }
 
 .quiz-card:hover {
-  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
   transform: translateY(-2px);
 }
 
@@ -309,6 +314,45 @@
   border-left-color: #fd7e14;
 }
 
+/* AI Feedback Specific Styles */
+.feedback-section.ai-feedback {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-left: 4px solid #5a67d8;
+  color: white;
+}
+
+.feedback-section.ai-feedback .feedback-header h4 {
+  color: white;
+}
+
+.feedback-section.ai-feedback .feedback-badge {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.3rem 0.8rem;
+  border-radius: 15px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.feedback-section.ai-feedback .feedback-item {
+  background: rgba(255, 255, 255, 0.95);
+  color: #2c3e50;
+}
+
+.feedback-section.ai-feedback .feedback-item.topics {
+  border-left-color: #17a2b8;
+}
+
+.feedback-section.ai-feedback .feedback-item.encouragement {
+  border-left-color: #e83e8c;
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.encouragement-text {
+  font-style: italic;
+  font-weight: 500;
+  color: #6f42c1;
+}
+
 .feedback-label {
   display: flex;
   align-items: center;
@@ -427,7 +471,9 @@
   flex-wrap: wrap;
 }
 
-.btn-outline, .btn-primary, .btn-success {
+.btn-outline,
+.btn-primary,
+.btn-success {
   padding: 0.6rem 1.2rem;
   border: none;
   border-radius: 5px;
@@ -489,7 +535,7 @@
   background: white;
   padding: 1.5rem;
   border-radius: 10px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -505,10 +551,25 @@
   font-size: 1.5rem;
 }
 
-.stat-icon.primary { background: #e3f2fd; color: #1976d2; }
-.stat-icon.success { background: #e8f5e8; color: #2e7d32; }
-.stat-icon.warning { background: #fff3e0; color: #f57c00; }
-.stat-icon.info { background: #f3e5f5; color: #7b1fa2; }
+.stat-icon.primary {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.stat-icon.success {
+  background: #e8f5e8;
+  color: #2e7d32;
+}
+
+.stat-icon.warning {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.stat-icon.info {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
 
 .stat-content h3 {
   color: #6c757d;
@@ -533,8 +594,13 @@
   font-weight: 500;
 }
 
-.trend-positive { color: #28a745; }
-.trend-negative { color: #dc3545; }
+.trend-positive {
+  color: #28a745;
+}
+
+.trend-negative {
+  color: #dc3545;
+}
 
 /* Responsive Design */
 @media (max-width: 768px) {
@@ -584,4 +650,200 @@
   .stats-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  max-width: 800px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 2px solid #e9ecef;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 12px 12px 0 0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modal-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 2rem;
+}
+
+.quiz-info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.quiz-info-header h3 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.score-badge {
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.score-badge.excellent {
+  background: #d4edda;
+  color: #155724;
+}
+
+.score-badge.good {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.score-badge.average {
+  background: #ffeaa7;
+  color: #e17055;
+}
+
+.score-badge.poor {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.ai-feedback-modal .section-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #667eea;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-feedback-modal .feedback-item {
+  background: #f8f9fa;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  border-left: 4px solid #667eea;
+}
+
+.ai-feedback-modal .feedback-label {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-feedback-modal .feedback-text {
+  color: #495057;
+  line-height: 1.6;
+}
+
+.ai-feedback-modal .feedback-list {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.ai-feedback-modal .feedback-list li {
+  margin-bottom: 0.5rem;
+  color: #495057;
+}
+
+.ai-feedback-modal .encouragement {
+  background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+  border-left-color: #e17055;
+}
+
+.ai-feedback-modal .encouragement-text {
+  font-style: italic;
+  font-weight: 500;
+  color: #2c3e50;
+}
+
+.no-feedback-message {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: #6c757d;
+}
+
+.no-feedback-message i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
 }

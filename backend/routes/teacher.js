@@ -64,8 +64,11 @@ router.get('/assignments', teacherController.getTeacherAssignments);
 // GET /teacher/assignment/:assignment_id/submissions - Get assignment submissions
 router.get('/assignment/:assignment_id/submissions', teacherController.getAssignmentSubmissions);
 
-// PUT /teacher/assignment/grade/:submission_id - Grade assignment submission
+// PUT /teacher/assignment/grade/:submission_id - Grade assignment submission (manual)
 router.put('/assignment/grade/:submission_id', teacherController.gradeAssignment);
+
+// POST /teacher/assignment/auto-grade/:submission_id - Auto-grade assignment with AI
+router.post('/assignment/auto-grade/:submission_id', teacherController.autoGradeAssignment);
 
 // =====================================================
 // SUBJECT ROUTES

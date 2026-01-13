@@ -1,0 +1,74 @@
+<div class="quiz-management">
+    <!-- Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-brain"></i> Quiz Management</h1>
+        <button class="btn-create" (click)="createQuiz()">
+            <i class="fas fa-plus"></i> Create New Quiz
+        </button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading quizzes...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !isLoading" class="error-state">
+        <i class="fas fa-exclamation-circle"></i>
+        <p>{{ error }}</p>
+        <button class="btn-retry" (click)="loadQuizzes()">Retry</button>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && !error && groupedQuizzes.length === 0" class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>No Quizzes Yet</h3>
+        <p>Create your first quiz to get started!</p>
+        <button class="btn-create-empty" (click)="createQuiz()">
+            <i class="fas fa-magic"></i> Generate Quiz with AI
+        </button>
+    </div>
+
+    <!-- Quizzes Grouped by Subject -->
+    <div *ngIf="!isLoading && !error && groupedQuizzes.length > 0" class="quizzes-container">
+        <div *ngFor="let group of groupedQuizzes" class="subject-group">
+            <div class="subject-header">
+                <h2>{{ group.subjectName }} <span class="subject-code">({{ group.subjectCode }})</span></h2>
+                <span class="quiz-count">{{ group.quizzes.length }} {{ group.quizzes.length === 1 ? 'quiz' : 'quizzes'
+                    }}</span>
+            </div>
+
+            <div class="quiz-list">
+                <div *ngFor="let quiz of group.quizzes" class="quiz-card">
+                    <div class="quiz-info">
+                        <h3>{{ quiz.title }}</h3>
+                        <div class="quiz-meta">
+                            <span class="meta-item">
+                                <i class="fas fa-users"></i> {{ quiz.total_attempts || 0 }} attempts
+                            </span>
+                            <span class="meta-item" *ngIf="quiz.avg_score !== null">
+                                <i class="fas fa-chart-line"></i> {{ quiz.avg_score || 0 }}% avg
+                            </span>
+                            <span class="meta-item" *ngIf="quiz.time_limit">
+                                <i class="fas fa-clock"></i> {{ quiz.time_limit }} mins
+                            </span>
+                            <span class="meta-item" *ngIf="quiz.total_marks">
+                                <i class="fas fa-star"></i> {{ quiz.total_marks }} marks
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="quiz-actions">
+                        <span class="status-badge" [ngClass]="getStatusClass(quiz)">
+                            {{ getStatusText(quiz) }}
+                        </span>
+                        <button class="btn-view" (click)="viewSubmissions(quiz.id)">
+                            <i class="fas fa-eye"></i> View Submissions
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

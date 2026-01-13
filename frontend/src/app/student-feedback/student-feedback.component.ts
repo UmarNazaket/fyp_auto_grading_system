@@ -97,6 +97,10 @@ export class StudentFeedbackComponent implements OnInit {
   errorMessage: string = '';
   quizAttempts: QuizAttempt[] = [];
 
+  // Modal state
+  showFeedbackModal: boolean = false;
+  selectedQuizForFeedback: QuizAttempt | null = null;
+
   constructor(
     public router: Router,
     private studentService: StudentService
@@ -180,12 +184,15 @@ export class StudentFeedbackComponent implements OnInit {
           if (Array.isArray(feedbackData)) {
             this.quizAttempts = feedbackData.map((attempt: any) => ({
               ...attempt,
+              score: typeof attempt.score === 'string' ? parseFloat(attempt.score) : attempt.score,
+              correct_answers: typeof attempt.correct_answers === 'string' ? parseInt(attempt.correct_answers) : attempt.correct_answers,
               submitted_at: new Date(attempt.submitted_at),
               feedback: attempt.feedback ? {
                 ...attempt.feedback,
                 feedback_date: attempt.feedback.feedback_date ? new Date(attempt.feedback.feedback_date) : undefined
               } : undefined
             }));
+            console.log('Mapped quiz attempts:', this.quizAttempts);
           }
 
           this.isLoading = false;
@@ -530,5 +537,33 @@ export class StudentFeedbackComponent implements OnInit {
 
   private showDetailedFeedbackModal(feedback: any): void {
     alert(`Detailed feedback for: ${feedback.quiz_title}\n\n${feedback.overall_comments}`);
+  }
+
+  getFormattedScore(score: number): string {
+    return score.toFixed(1);
+  }
+
+  getFormattedBestScore(): string {
+    return this.getBestScore().toFixed(1);
+  }
+
+  parseAIFeedback(feedbackString: string | any): any {
+    if (!feedbackString) return null;
+    if (typeof feedbackString === 'object') return feedbackString;
+    try {
+      return JSON.parse(feedbackString);
+    } catch {
+      return null;
+    }
+  }
+
+  openFeedbackModal(quiz: QuizAttempt): void {
+    this.selectedQuizForFeedback = quiz;
+    this.showFeedbackModal = true;
+  }
+
+  closeFeedbackModal(): void {
+    this.showFeedbackModal = false;
+    this.selectedQuizForFeedback = null;
   }
 }

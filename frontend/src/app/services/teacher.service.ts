@@ -58,9 +58,9 @@ export class TeacherService {
     return this.http.get(`${this.apiUrl}/teacher/subjects`, this.getAuthHeaders());
   }
   assignQuiz(assignmentData: AssignmentData | FormData): Observable<any> {
-    console.log('TeacherService.assignQuiz called with:', 
+    console.log('TeacherService.assignQuiz called with:',
       assignmentData instanceof FormData ? 'FormData' : 'JSON');
-    
+
     // Get auth headers
     const authHeaders = this.getAuthHeaders(
       assignmentData instanceof FormData ? null : 'application/json'
@@ -81,10 +81,14 @@ export class TeacherService {
     return this.http.get(`${this.apiUrl}/teacher/assignments`, this.getAuthHeaders());
   }
 
-  // Alias for backward compatibility
+  // Get teacher's quizzes
   getTeacherQuizzes(): Observable<any> {
-    console.warn('getTeacherQuizzes() is deprecated. Use getTeacherAssignments() instead.');
-    return this.getTeacherAssignments();
+    return this.http.get(`${this.apiUrl}/teacher/quizzes`, this.getAuthHeaders());
+  }
+
+  // Get quiz results/submissions
+  getQuizResults(quizId: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/teacher/quiz/${quizId}/results`, this.getAuthHeaders());
   }
 
   // Get assignment by ID
@@ -102,6 +106,15 @@ export class TeacherService {
     return this.http.put(
       `${this.apiUrl}/teacher/assignment/grade/${submissionId}`,
       gradeData,
+      this.getAuthHeaders('application/json')
+    );
+  }
+
+  // Auto-grade submission with AI
+  autoGradeSubmission(submissionId: string): Observable<any> {
+    return this.http.post(
+      `${this.apiUrl}/teacher/assignment/auto-grade/${submissionId}`,
+      {},
       this.getAuthHeaders('application/json')
     );
   }

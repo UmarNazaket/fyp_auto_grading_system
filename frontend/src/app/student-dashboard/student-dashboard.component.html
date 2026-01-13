@@ -92,10 +92,10 @@
                 <span class="material-icons">event</span>
                 <span>Due: {{ assignment.dueDate | date:'MMM d, yyyy' }}</span>
               </div>
-              <div class="date-item" *ngIf="assignment.status === 'graded'">
+              <!-- <div class="date-item" *ngIf="assignment.status === 'graded'">
                 <span class="material-icons">grade</span>
                 <span>Grade: {{ assignment.grade || '--' }}</span>
-              </div>
+            </div> -->
             </div>
           </div>
 
@@ -105,8 +105,8 @@
               <p>{{ assignment.description }}</p>
             </div>
 
-            <!-- File Upload Section - Only for standard assignments -->
-            <div class="upload-section" *ngIf="assignment.status !== 'graded' && !assignment.isQuiz">
+            <!-- File Upload Section - Only for pending standard assignments -->
+            <div class="upload-section" *ngIf="assignment.status === 'pending' && !assignment.isQuiz">
               <h4>Submit Your Work</h4>
               <div class="file-upload-container">
                 <input type="file" #fileInput (change)="onFileSelected($event, assignment)"

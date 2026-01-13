@@ -1,0 +1,161 @@
+<div class="quiz-submissions">
+    <!-- Header -->
+    <div class="page-header">
+        <button class="btn-back" (click)="goBack()">
+            <i class="fas fa-arrow-left"></i> Back to Quizzes
+        </button>
+        <h1><i class="fas fa-chart-bar"></i> Quiz Submissions</h1>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading submissions...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !isLoading" class="error-state">
+        <i class="fas fa-exclamation-circle"></i>
+        <p>{{ error }}</p>
+        <button class="btn-retry" (click)="loadSubmissions()">Retry</button>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && !error && submissions.length === 0" class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>No Submissions Yet</h3>
+        <p>Students haven't submitted this quiz yet.</p>
+    </div>
+
+    <!-- Submissions Table -->
+    <div *ngIf="!isLoading && !error && submissions.length > 0" class="submissions-container">
+        <div class="stats-summary">
+            <div class="stat-card">
+                <i class="fas fa-users"></i>
+                <div>
+                    <span class="stat-value">{{ submissions.length }}</span>
+                    <span class="stat-label">Total Submissions</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-chart-line"></i>
+                <div>
+                    <span class="stat-value">{{ getAverageScore() }}%</span>
+                    <span class="stat-label">Average Score</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Modal -->
+        <div *ngIf="showFeedbackModal && selectedSubmission" class="modal-overlay" (click)="closeFeedbackModal()">
+            <div class="modal-content" (click)="$event.stopPropagation()">
+                <div class="modal-header">
+                    <h2><i class="fas fa-comment-alt"></i> AI-Generated Feedback</h2>
+                    <button class="modal-close" (click)="closeFeedbackModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="student-info">
+                        <h3>{{selectedSubmission.student_name}}</h3>
+                        <div class="score-badge" [ngClass]="getScoreClass(selectedSubmission.percentage)">
+                            {{getFormattedPercentage(selectedSubmission.percentage)}}%
+                        </div>
+                    </div>
+
+                    <div *ngIf="getFeedback(selectedSubmission)" class="feedback-section">
+                        <div *ngIf="getFeedback(selectedSubmission).overall_performance" class="feedback-item">
+                            <div class="feedback-label"><i class="fas fa-chart-pie"></i> Performance Summary</div>
+                            <div class="feedback-text">{{getFeedback(selectedSubmission).overall_performance}}</div>
+                        </div>
+
+                        <div *ngIf="getFeedback(selectedSubmission).strengths?.length > 0" class="feedback-item">
+                            <div class="feedback-label"><i class="fas fa-check-circle"></i> Strengths</div>
+                            <ul class="feedback-list">
+                                <li *ngFor="let strength of getFeedback(selectedSubmission).strengths">{{strength}}</li>
+                            </ul>
+                        </div>
+
+                        <div *ngIf="getFeedback(selectedSubmission).areas_to_improve?.length > 0" class="feedback-item">
+                            <div class="feedback-label"><i class="fas fa-lightbulb"></i> Areas to Improve</div>
+                            <ul class="feedback-list">
+                                <li *ngFor="let area of getFeedback(selectedSubmission).areas_to_improve">{{area}}</li>
+                            </ul>
+                        </div>
+
+                        <div *ngIf="getFeedback(selectedSubmission).topics_to_practice?.length > 0"
+                            class="feedback-item">
+                            <div class="feedback-label"><i class="fas fa-book-open"></i> Topics to Practice</div>
+                            <ul class="feedback-list">
+                                <li *ngFor="let topic of getFeedback(selectedSubmission).topics_to_practice">{{topic}}
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div *ngIf="getFeedback(selectedSubmission).suggestions?.length > 0" class="feedback-item">
+                            <div class="feedback-label"><i class="fas fa-compass"></i> Study Suggestions</div>
+                            <ul class="feedback-list">
+                                <li *ngFor="let suggestion of getFeedback(selectedSubmission).suggestions">
+                                    {{suggestion}}</li>
+                            </ul>
+                        </div>
+
+                        <div *ngIf="getFeedback(selectedSubmission).encouragement" class="feedback-item encouragement">
+                            <div class="feedback-label"><i class="fas fa-heart"></i> Encouragement</div>
+                            <div class="feedback-text">{{getFeedback(selectedSubmission).encouragement}}</div>
+                        </div>
+                    </div>
+
+                    <div *ngIf="!getFeedback(selectedSubmission)" class="no-feedback-message">
+                        <i class="fas fa-info-circle"></i>
+                        <p>No feedback available for this submission.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="submissions-table">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>University ID</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Time Taken</th>
+                        <th>Status</th>
+                        <th>Submitted At</th>
+                        <th>AI Feedback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let submission of submissions">
+                        <td class="student-name">{{ submission.student_name }}</td>
+                        <td>{{ submission.university_id }}</td>
+                        <td class="score">{{ submission.total_score }}</td>
+                        <td>
+                            <span class="percentage-badge" [ngClass]="getScoreClass(submission.percentage)">
+                                {{ getFormattedPercentage(submission.percentage) }}%
+                            </span>
+                        </td>
+                        <td>{{ formatTimeTaken(submission.time_taken) }}</td>
+                        <td>
+                            <span class="status-badge" [ngClass]="getStatusClass(submission.status)">
+                                {{ submission.status }}
+                            </span>
+                        </td>
+                        <td>{{ submission.submitted_at | date:'short' }}</td>
+                        <td>
+                            <button *ngIf="hasFeedback(submission)" class="btn-feedback"
+                                (click)="openFeedbackModal(submission)" title="View AI Feedback">
+                                <i class="fas fa-comment-dots"></i> View
+                            </button>
+                            <span *ngIf="!hasFeedback(submission)" class="no-feedback">—</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

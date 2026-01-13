@@ -29,6 +29,9 @@ import { QuizPopupComponent } from './quiz-popup/quiz-popup.component';
 import { StudentAssignmentComponent } from './components/student-assignments/student-assignments.component';
 import { AssignmentManagementComponent } from './components/assignment-management/assignment-management.component';
 import { TruncatePipe } from './_pipes/truncate.pipe';
+import { AssignmentSubmissionsComponent } from './components/assignment-submissions/assignment-submissions.component';
+import { QuizManagementComponent } from './components/quiz-management/quiz-management.component';
+import { QuizSubmissionsComponent } from './components/quiz-submissions/quiz-submissions.component';
 
 // ...existing code...
 
@@ -52,7 +55,10 @@ import { TruncatePipe } from './_pipes/truncate.pipe';
     StudentQuizComponent,
     QuizPopupComponent,
     AssignmentManagementComponent,
-    TruncatePipe
+    TruncatePipe,
+    AssignmentSubmissionsComponent,
+    QuizManagementComponent,
+    QuizSubmissionsComponent
   ],
 
   imports: [

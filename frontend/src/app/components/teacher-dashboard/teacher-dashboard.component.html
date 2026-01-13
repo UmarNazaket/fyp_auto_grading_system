@@ -56,7 +56,11 @@
           <i class="fas fa-tasks"></i> Manage Assignments
         </a>
 
-        <button class="menu-btn" routerLink="/quizzes">
+        <a class="menu-btn" routerLink="/quizzes" routerLinkActive="active">
+          <i class="fas fa-brain"></i> Manage Quizzes
+        </a>
+
+        <button class="menu-btn" routerLink="/quiz-generator">
           <i class="fas fa-question-circle"></i> Create Quiz
         </button>
         <!-- Feedback Button in Sidebar -->
@@ -114,10 +118,10 @@
         <div class="card-header">
           <h2>Assignment Management</h2>
           <div class="card-actions">
-            <button class="btn-primary" routerLink="/assignment-management">
+            <button class="btn-secondary" routerLink="/assignment-management">
               <i class="fas fa-plus"></i> New Assignment
             </button>
-            <button class="btn-success" (click)="createAssignment('auto')">
+            <button class="btn-success" routerLink="/quiz-generator">
               <i class="fas fa-magic"></i> Generate Auto (C++)
             </button>
           </div>

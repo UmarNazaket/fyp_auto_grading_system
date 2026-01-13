@@ -254,7 +254,7 @@
 
       <div class="score-display">
         <div class="score-circle" [style.--percentage]="quizResult.percentage + '%'">
-          <span class="score-value">{{ quizResult.percentage }}%</span>
+          <span class="score-value">{{ getFormattedPercentage() }}%</span>
         </div>
         <div class="score-details">
           <div class="detail-row">
@@ -267,7 +267,7 @@
           </div>
           <div class="detail-row" *ngIf="quizResult.feedback">
             <span class="label">Feedback</span>
-            <span class="value feedback">{{ quizResult.feedback }}</span>
+            <span class="value feedback">{{ getFormattedFeedback() }}</span>
           </div>
         </div>
       </div>

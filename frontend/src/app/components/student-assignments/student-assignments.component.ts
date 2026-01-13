@@ -39,6 +39,9 @@ interface Assignment {
   attachment_type?: string;
   file_path?: string;
   file_name?: string;
+  feedback?: string;
+  submission_file_path?: string;
+  submission_file_name?: string;
 }
 
 @Component({
@@ -52,7 +55,7 @@ interface Assignment {
 export class StudentAssignmentComponent implements OnInit, OnDestroy {
   assignments: Assignment[] = [];
   filteredAssignments: Assignment[] = [];
-  selectedFile: File | null = null;
+  selectedFiles: Map<string, File> = new Map();
   searchQuery: string = '';
   tabs: TabType[] = ['all', 'pending', 'submitted', 'graded'];
   activeTab: TabType = 'all';
@@ -61,6 +64,12 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   pdfViewerUrl: SafeResourceUrl | null = null;
   showPdfViewer: boolean = false;
   currentPdfTitle: string = '';
+
+  // Feedback modal properties
+  showFeedbackModal: boolean = false;
+  currentFeedback: any = null;
+  currentFeedbackText: string = '';
+  currentFeedbackTitle: string = '';
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -68,7 +77,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     private http: HttpClient,
     private sanitizer: DomSanitizer,
     private datePipe: DatePipe // Inject DatePipe
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadAssignments();
@@ -82,10 +91,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   // Helper method to format dates safely
   formatDate(dateValue: Date | string | undefined): string {
     if (!dateValue) return 'N/A';
-    
+
     try {
       let date: Date;
-      
+
       if (typeof dateValue === 'string') {
         date = new Date(dateValue);
       } else if (dateValue instanceof Date) {
@@ -93,12 +102,12 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       } else {
         return 'N/A';
       }
-      
+
       // Check if date is valid
       if (isNaN(date.getTime())) {
         return 'N/A';
       }
-      
+
       // Use DatePipe to format the date
       return this.datePipe.transform(date, 'mediumDate') || 'N/A';
     } catch (error) {
@@ -116,31 +125,35 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   loadAssignments(): void {
     this.isLoading = true;
     this.error = null;
-    
+
     this.studentService.getStudentAssignments()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response: any) => {
           try {
             const assignmentsData = response?.data || response?.assignments || response || [];
-            
+
             this.assignments = assignmentsData.map((a: any) => {
               const dueDate = a.due_date ? new Date(a.due_date) : new Date();
               const now = new Date();
               let status: AssignmentStatus = 'pending';
-              
-              if (a.status === 'submitted' || a.submission_id) {
-                status = 'submitted';
-              } else if (a.status === 'graded' || a.grade) {
+
+              // Check in this order: graded > submitted > late > pending
+              // Graded assignments are also submitted, so check graded first
+              if (a.marks_obtained !== null && a.marks_obtained !== undefined) {
                 status = 'graded';
+              } else if (a.submission_id || a.status === 'submitted') {
+                status = 'submitted';
               } else if (now > dueDate) {
                 status = 'late';
+              } else {
+                status = 'pending';
               }
-              
+
               // Handle Cloudinary file URL
               const fileUrl = a.file_path || a.attachment;
               const teacherFiles = [];
-              
+
               if (fileUrl) {
                 teacherFiles.push({
                   name: a.file_name || a.attachment_name || 'Assignment PDF',
@@ -149,12 +162,12 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
                   type: 'application/pdf'
                 });
               }
-              
+
               // Also include any existing teacher_files
               if (a.teacher_files && Array.isArray(a.teacher_files)) {
                 teacherFiles.push(...a.teacher_files);
               }
-              
+
               // Handle submission date safely
               let submissionDate: Date | undefined;
               if (a.submitted_at) {
@@ -167,7 +180,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
                   submissionDate = undefined;
                 }
               }
-              
+
               return {
                 ...a,
                 dueDate: dueDate,
@@ -177,14 +190,14 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
                   date: submissionDate || new Date(), // Use Date object
                   file: a.submission_file || ''
                 } : undefined,
-                grade: a.marks_obtained ? 
-                  `${a.marks_obtained}${a.total_marks ? `/${a.total_marks}` : ''}` : 
+                grade: a.marks_obtained ?
+                  `${a.marks_obtained}${a.total_marks ? `/${a.total_marks}` : ''}` :
                   undefined,
                 file_path: fileUrl,
                 file_name: a.file_name || a.attachment_name
               };
             });
-            
+
             this.filterAssignments();
           } catch (error) {
             console.error('Error processing assignments:', error);
@@ -205,9 +218,9 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   // Open PDF in embedded viewer
   openPdfViewer(file: any, assignmentTitle: string): void {
     if (!file?.url) return;
-    
+
     this.currentPdfTitle = file.name || assignmentTitle;
-    
+
     // For Cloudinary PDFs, we can embed them directly
     this.pdfViewerUrl = this.sanitizer.bypassSecurityTrustResourceUrl(file.url);
     this.showPdfViewer = true;
@@ -222,10 +235,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   // Download the currently viewed PDF
   downloadCurrentPdf(): void {
     if (!this.pdfViewerUrl) return;
-    
+
     // Extract the actual URL from SafeResourceUrl
     const url = this.pdfViewerUrl.toString();
-    
+
     // Create a temporary anchor element to trigger download
     const a = document.createElement('a');
     a.href = url;
@@ -262,20 +275,20 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       }
 
       // Fallback for non-Cloudinary URLs
-      const response = await this.http.get(fileUrl, { 
+      const response = await this.http.get(fileUrl, {
         responseType: 'blob'
       }).toPromise();
 
       if (response instanceof Blob) {
         const blob = new Blob([response], { type: targetFile.type || 'application/pdf' });
         const url = window.URL.createObjectURL(blob);
-        
+
         const a = document.createElement('a');
         a.href = url;
         a.download = fileName;
         document.body.appendChild(a);
         a.click();
-        
+
         // Cleanup
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
@@ -283,7 +296,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Error downloading file:', error);
       this.error = 'Failed to download the file. Please try again.';
-      
+
       // Fallback to opening in new tab
       const fileUrl = file?.url || (assignment.teacher_files?.[0]?.url);
       if (fileUrl) {
@@ -301,10 +314,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   // Check if file can be previewed in browser
   canPreview(fileType: string | undefined): boolean {
     if (!fileType) return false;
-    return fileType.includes('pdf') || 
-           fileType.startsWith('image/') || 
-           fileType.includes('text/') ||
-           fileType.includes('application/pdf');
+    return fileType.includes('pdf') ||
+      fileType.startsWith('image/') ||
+      fileType.includes('text/') ||
+      fileType.includes('application/pdf');
   }
 
   setActiveTab(tab: TabType): void {
@@ -313,6 +326,15 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   }
 
   filterAssignments(): void {
+    console.log('Filtering - Active Tab:', this.activeTab, 'Search:', this.searchQuery);
+    console.log('Total assignments:', this.assignments.length);
+    console.log('Status breakdown:', {
+      pending: this.assignments.filter(a => a.status === 'pending').length,
+      submitted: this.assignments.filter(a => a.status === 'submitted').length,
+      graded: this.assignments.filter(a => a.status === 'graded').length,
+      late: this.assignments.filter(a => a.status === 'late').length
+    });
+
     this.filteredAssignments = this.assignments.filter(assignment => {
       if (this.activeTab === 'all') return true;
       return assignment.status === this.activeTab;
@@ -327,23 +349,32 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
         description.includes(query)
       );
     });
+
+    console.log('Filtered results:', this.filteredAssignments.length);
   }
 
-  onFileSelected(event: Event): void {
+  onFileSelected(event: Event, assignmentId: string): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length) {
-      this.selectedFile = input.files[0];
+      this.selectedFiles.set(assignmentId, input.files[0]);
     }
   }
 
+  getSelectedFileName(assignmentId: string): string {
+    const file = this.selectedFiles.get(assignmentId);
+    return file?.name || 'No file chosen';
+  }
+
   submitAssignment(assignment: Assignment): void {
-    if (!this.selectedFile) {
+    const selectedFile = this.selectedFiles.get(assignment.id);
+
+    if (!selectedFile) {
       this.error = 'Please select a file to upload.';
       return;
     }
 
     const formData = new FormData();
-    formData.append('file', this.selectedFile);
+    formData.append('file', selectedFile);
     formData.append('assignment_id', assignment.id);
 
     this.isLoading = true;
@@ -354,7 +385,8 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response) => {
           console.log('Assignment submitted successfully:', response);
-          this.selectedFile = null;
+          // Remove the submitted file from the map
+          this.selectedFiles.delete(assignment.id);
           this.loadAssignments();
         },
         error: (error) => {
@@ -367,7 +399,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
 
   downloadSubmission(assignment: Assignment): void {
     if (!assignment.submission?.file) return;
-    
+
     if (typeof assignment.submission.file === 'string' && assignment.submission.file.startsWith('http')) {
       const fileName = `submission_${assignment.id}_${new Date().getTime()}`;
       const a = document.createElement('a');
@@ -379,6 +411,54 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     } else {
       console.log('File content:', assignment.submission.file);
     }
+  }
+
+  // --- Feedback Modal Methods ---
+
+  viewFeedback(assignment: Assignment): void {
+    if (!assignment.feedback) return;
+
+    this.currentFeedbackTitle = `Feedback for ${assignment.title}`;
+
+    // Try to parse as JSON (AI feedback) or use as plain text
+    try {
+      const parsed = typeof assignment.feedback === 'string'
+        ? JSON.parse(assignment.feedback)
+        : assignment.feedback;
+
+      if (parsed.grading_type === 'ai') {
+        this.currentFeedback = parsed;
+        this.currentFeedbackText = '';
+      } else {
+        this.currentFeedback = null;
+        this.currentFeedbackText = assignment.feedback as string;
+      }
+    } catch {
+      // If JSON parsing fails, treat as plain text
+      this.currentFeedback = null;
+      this.currentFeedbackText = assignment.feedback as string;
+    }
+
+    this.showFeedbackModal = true;
+  }
+
+  closeFeedbackModal(): void {
+    this.showFeedbackModal = false;
+    this.currentFeedback = null;
+    this.currentFeedbackText = '';
+    this.currentFeedbackTitle = '';
+  }
+
+  // --- Submission PDF Viewer Methods ---
+
+  viewSubmissionFile(assignment: Assignment): void {
+    const filePath = assignment.submission_file_path || (assignment.submission?.file);
+
+    if (!filePath) return;
+
+    this.currentPdfTitle = `My Submission: ${assignment.title}`;
+    this.pdfViewerUrl = this.sanitizer.bypassSecurityTrustResourceUrl(filePath);
+    this.showPdfViewer = true;
   }
 
   getStatusClass(status: string): string {

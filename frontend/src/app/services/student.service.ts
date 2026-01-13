@@ -185,7 +185,25 @@ export class StudentService {
   }
 
   submitAssignment(assignmentId: string, formData: FormData): Observable<any> {
-    return this.http.post(`${this.apiUrl}/assignment/${assignmentId}/submit`, formData, this.getAuthHeaders(null));
+    // For FormData uploads, we need to send ONLY the Authorization header
+    // Do NOT set Content-Type - let the browser set it with the correct boundary
+    const currentUser = localStorage.getItem('currentUser');
+    let token = '';
+
+    try {
+      if (currentUser) {
+        const userData = JSON.parse(currentUser);
+        token = userData.token || userData.access_token || '';
+      }
+    } catch (e) {
+      console.error('Error parsing currentUser from localStorage:', e);
+    }
+
+    const headers = new HttpHeaders({
+      'Authorization': `Bearer ${token}`
+    });
+
+    return this.http.post(`${this.apiUrl}/assignment/${assignmentId}/submit`, formData, { headers });
   }
 
   getAssignmentHistory(): Observable<any> {

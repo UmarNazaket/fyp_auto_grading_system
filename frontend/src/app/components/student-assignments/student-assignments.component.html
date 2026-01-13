@@ -2,28 +2,19 @@
   <div class="assignments-header">
     <h2>My Assignments</h2>
     <div class="search-bar">
-      <input 
-        type="text" 
-        [(ngModel)]="searchQuery" 
-        (input)="filterAssignments()" 
-        placeholder="Search assignments..."
-      >
+      <input type="text" [(ngModel)]="searchQuery" (input)="filterAssignments()" placeholder="Search assignments...">
       <i class="search-icon">🔍</i>
     </div>
   </div>
 
   <div class="tabs">
-    <button 
-      *ngFor="let tab of tabs" 
-      [class.active]="activeTab === tab"
-      (click)="setActiveTab(tab)"
-    >
+    <button *ngFor="let tab of tabs" [class.active]="activeTab === tab" (click)="setActiveTab(tab)">
       {{ tab | titlecase }}
     </button>
   </div>
 
   <div *ngIf="isLoading" class="loading">Loading assignments...</div>
-  
+
   <div *ngIf="error" class="error-message">
     {{ error }}
   </div>
@@ -35,14 +26,8 @@
       <button class="close-btn" (click)="closePdfViewer()">×</button>
     </div>
     <div class="pdf-viewer-content">
-      <iframe 
-        [src]="pdfViewerUrl" 
-        width="100%" 
-        height="600px"
-        style="border: none;"
-        title="PDF Viewer"
-      >
-        Your browser does not support PDF viewing. 
+      <iframe [src]="pdfViewerUrl" width="100%" height="600px" style="border: none;" title="PDF Viewer">
+        Your browser does not support PDF viewing.
         Please <a [href]="pdfViewerUrl" download>download the PDF</a> instead.
       </iframe>
     </div>
@@ -54,6 +39,86 @@
     </div>
   </div>
 
+  <!-- Feedback Modal -->
+  <div *ngIf="showFeedbackModal" class="feedback-modal-overlay" (click)="closeFeedbackModal()">
+    <div class="feedback-modal" (click)="$event.stopPropagation()">
+      <div class="feedback-modal-header">
+        <h3>{{ currentFeedbackTitle }}</h3>
+        <button class="close-btn" (click)="closeFeedbackModal()">×</button>
+      </div>
+      <div class="feedback-modal-content">
+        <!-- AI Grading Feedback -->
+        <div *ngIf="currentFeedback?.grading_type === 'ai'" class="ai-feedback">
+          <div class="rubrics-section">
+            <h4>📊 Rubric Scores</h4>
+            <div class="rubric-grid">
+              <div class="rubric-item">
+                <span class="rubric-label">Logic/Reasoning</span>
+                <span class="rubric-score">{{ currentFeedback.rubrics?.logic?.score }}%</span>
+                <p class="rubric-comment">{{ currentFeedback.rubrics?.logic?.comments }}</p>
+              </div>
+              <div class="rubric-item">
+                <span class="rubric-label">Syntax</span>
+                <span class="rubric-score">{{ currentFeedback.rubrics?.syntax?.score }}%</span>
+                <p class="rubric-comment">{{ currentFeedback.rubrics?.syntax?.comments }}</p>
+              </div>
+              <div class="rubric-item">
+                <span class="rubric-label">Code Quality</span>
+                <span class="rubric-score">{{ currentFeedback.rubrics?.quality?.score }}%</span>
+                <p class="rubric-comment">{{ currentFeedback.rubrics?.quality?.comments }}</p>
+              </div>
+              <div class="rubric-item">
+                <span class="rubric-label">Functionality</span>
+                <span class="rubric-score">{{ currentFeedback.rubrics?.functionality?.score }}%</span>
+                <p class="rubric-comment">{{ currentFeedback.rubrics?.functionality?.comments }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="overall-section">
+            <h4>📝 Overall Comments</h4>
+            <p>{{ currentFeedback.overall_comments }}</p>
+          </div>
+
+          <div *ngIf="currentFeedback.suggestions?.length" class="suggestions-section">
+            <h4>💡 Suggestions for Improvement</h4>
+            <ul>
+              <li *ngFor="let suggestion of currentFeedback.suggestions">{{ suggestion }}</li>
+            </ul>
+          </div>
+
+          <!-- Correct Code Section - Only displayed when score < 50% -->
+          <div *ngIf="currentFeedback.correct_code" class="correct-code-section">
+            <h4>✅ Correct Code for Review</h4>
+            <p class="code-intro">Since your score was below 50%, here's a working solution to help you learn:</p>
+            <pre class="code-block"><code>{{ currentFeedback.correct_code }}</code></pre>
+          </div>
+
+          <div class="final-score">
+            <span>Final Score: </span>
+            <strong>{{ currentFeedback.final_marks }} ({{ currentFeedback.final_percentage }}%)</strong>
+          </div>
+        </div>
+
+        <!-- Simple Text Feedback (Manual) -->
+        <div *ngIf="currentFeedback?.grading_type !== 'ai' && currentFeedbackText" class="simple-feedback">
+          <div class="overall-section">
+            <h4>👨‍🏫 Teacher Feedback</h4>
+            <p class="feedback-text">{{ currentFeedbackText }}</p>
+          </div>
+        </div>
+
+        <!-- No Feedback -->
+        <div *ngIf="!currentFeedback && !currentFeedbackText" class="no-feedback">
+          <p>No feedback available for this submission.</p>
+        </div>
+      </div>
+      <div class="feedback-modal-footer">
+        <button class="btn btn-secondary" (click)="closeFeedbackModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div *ngIf="!isLoading && !error">
     <div *ngIf="filteredAssignments.length === 0" class="no-assignments">
       No assignments found.
@@ -62,11 +127,16 @@
     <div *ngFor="let assignment of filteredAssignments" class="assignment-card">
       <div class="assignment-header">
         <h3>{{ assignment.title }}</h3>
-        <span class="status" [ngClass]="getStatusClass(assignment.status)">
-          {{ assignment.status | titlecase }}
-        </span>
+        <div class="header-right">
+          <span class="status" [ngClass]="getStatusClass(assignment.status)">
+            {{ assignment.status | titlecase }}
+          </span>
+          <div *ngIf="assignment.grade" class="grade-badge">
+            Grade: {{ assignment.grade }}
+          </div>
+        </div>
       </div>
-      
+
       <div class="assignment-meta">
         <span class="course">{{ assignment.subject_name || 'No Subject' }}</span>
         <span class="due-date">
@@ -74,7 +144,7 @@
           <span *ngIf="assignment.status === 'late'" class="late-text">(Late)</span>
         </span>
       </div>
-      
+
       <p class="description">{{ assignment.description || 'No description provided' }}</p>
 
       <!-- Teacher's Files Section -->
@@ -86,60 +156,46 @@
             <button class="view-btn" (click)="openPdfViewer(file, assignment.title)">
               <i class="material-icons">visibility</i> View PDF
             </button>
-            
-            <!-- Open in New Tab Button -->
-            <button class="open-btn" (click)="viewPdfInNewTab(file)">
-              <i class="material-icons">open_in_new</i> Open in New Tab
-            </button>
-            
-            <!-- Download Button -->
             <button class="download-btn primary" (click)="downloadTeacherFile(assignment, file)">
-              <i class="material-icons">download</i> Download PDF
+              <i class="material-icons">download</i> Download
             </button>
           </div>
-          
+
           <div class="file-info">
             <span class="file-name">{{ file.name || 'Assignment File' }}</span>
-            <span class="file-type">{{ getFileTypeDisplay(file.type) }}</span>
           </div>
         </div>
       </div>
 
       <!-- Student Submission Section -->
       <div *ngIf="assignment.status === 'pending' || assignment.status === 'late'" class="submission-area">
-        <input 
-          type="file" 
-          (change)="onFileSelected($event)" 
-          [id]="'file-' + assignment.id"
-          style="display: none;"
-        >
+        <input type="file" (change)="onFileSelected($event, assignment.id)" [id]="'file-' + assignment.id"
+          style="display: none;">
         <label [for]="'file-' + assignment.id" class="file-upload-btn">
           <i class="material-icons">attach_file</i> Choose File
         </label>
-        <span class="file-name">{{ selectedFile?.name || 'No file chosen' }}</span>
-        <button 
-          class="submit-btn" 
-          [disabled]="!selectedFile"
-          (click)="submitAssignment(assignment)"
-        >
+        <span class="file-name">{{ getSelectedFileName(assignment.id) }}</span>
+        <button class="submit-btn" [disabled]="!selectedFiles.has(assignment.id)"
+          (click)="submitAssignment(assignment)">
           <i class="material-icons">send</i> Submit
         </button>
       </div>
-      
+
       <div *ngIf="assignment.status === 'submitted' || assignment.status === 'graded'" class="submission-details">
-        <!-- Fixed date display -->
-        <p>Submitted on: {{ formatDate(assignment.submission?.date) }}</p>
-        <button 
-          *ngIf="assignment.submission?.file" 
-          class="download-btn"
-          (click)="downloadSubmission(assignment)"
-        >
-          <i class="material-icons">download</i> Download Submission
-        </button>
-      </div>
-      
-      <div *ngIf="assignment.grade" class="grade-display">
-        <p>Grade: <strong>{{ assignment.grade }}</strong></p>
+        <div class="submission-info">
+          <p><strong>Submitted on:</strong> {{ formatDate(assignment.submission?.date || assignment.submitted_at) }}</p>
+        </div>
+
+        <div class="submission-actions">
+          <button *ngIf="assignment.submission_file_path || assignment.submission?.file" class="action-btn view-btn"
+            (click)="viewSubmissionFile(assignment)">
+            <i class="material-icons">visibility</i> View My Submission
+          </button>
+
+          <button *ngIf="assignment.feedback" class="action-btn feedback-btn" (click)="viewFeedback(assignment)">
+            <i class="material-icons">feedback</i> View Feedback
+          </button>
+        </div>
       </div>
     </div>
   </div>
