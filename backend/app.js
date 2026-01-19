@@ -11,6 +11,7 @@ var usersRouter = require('./routes/users');
 var gptRouter = require('./routes/gpt');
 var teacherRoutes = require('./routes/teacher');
 var studentRoutes = require('./routes/student');
+var adminRoutes = require('./routes/admin');
 
 // Middleware imports
 const { authenticateToken } = require('./util/middleware/authMiddleware');
@@ -51,6 +52,7 @@ app.use('/users', usersRouter);
 app.use('/gpt', authenticateToken, gptRouter);
 app.use('/teacher', teacherRoutes); // teacherRoutes already include auth middleware
 app.use('/students', studentRoutes); // studentRoutes already include auth middleware
+app.use('/admin', adminRoutes); // adminRoutes include auth + admin middleware
 
 // catch 404 and forward to error handler
 app.use(function (req, res, next) {

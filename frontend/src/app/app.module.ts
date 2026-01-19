@@ -32,6 +32,7 @@ import { TruncatePipe } from './_pipes/truncate.pipe';
 import { AssignmentSubmissionsComponent } from './components/assignment-submissions/assignment-submissions.component';
 import { QuizManagementComponent } from './components/quiz-management/quiz-management.component';
 import { QuizSubmissionsComponent } from './components/quiz-submissions/quiz-submissions.component';
+import { AdminDashboardComponent } from './admin-dashboard/admin-dashboard.component';
 
 // ...existing code...
 
@@ -58,7 +59,8 @@ import { QuizSubmissionsComponent } from './components/quiz-submissions/quiz-sub
     TruncatePipe,
     AssignmentSubmissionsComponent,
     QuizManagementComponent,
-    QuizSubmissionsComponent
+    QuizSubmissionsComponent,
+    AdminDashboardComponent
   ],
 
   imports: [

@@ -1,5 +1,5 @@
 ---
-description: Here are databse schema for whole project. 
+description: Here are databse schema for whole project.
 ---
 
 CREATE TABLE
@@ -10,12 +10,12 @@ CREATE TABLE
     `password` varchar(255) NOT NULL,
     `username` varchar(45) NOT NULL,
     `university_id` varchar(45) NOT NULL,
-    `is_student` tinyint NOT NULL,
+    `role` enum('admin','teacher','student') NOT NULL DEFAULT 'student',
     PRIMARY KEY (`id`),
     UNIQUE KEY `id_UNIQUE` (`id`),
     UNIQUE KEY `university_id_UNIQUE` (`university_id`),
     UNIQUE KEY `email_UNIQUE` (`email`),
-    KEY `idx_users_type` (`is_student`)
+    KEY `idx_users_role` (`role`)
   ) ENGINE = InnoDB AUTO_INCREMENT = 11 DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci
 
 CREATE TABLE
@@ -227,5 +227,3 @@ CREATE TABLE
     SET
       NULL
   ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci
-
-

@@ -77,14 +77,14 @@ export class LoginComponent {
 
         // Store user data using StorageService
         const user = {
-          id: this.userType === 'student' ? this.form.university_id : this.form.teacher_id,
+          id: response.user?.id || (this.userType === 'student' ? this.form.university_id : this.form.teacher_id),
           type: this.userType,
-          role: response.role,
-          name: response.name || 'User',
+          role: response.user?.role || 'student',
+          name: response.user?.name || 'User',
           token: response.token || 'demo-token',
           // Ensure structure matches what StorageService/AppComponent expects
-          roles: [response.role],
-          username: response.name || 'User'
+          roles: [response.user?.role],
+          username: response.user?.name || 'User'
         };
 
         this.storageService.saveUser(user);
@@ -97,12 +97,18 @@ export class LoginComponent {
           if (!response || !response.user) {
             console.log('Unknown user, navigating to home');
             this.router.navigate(['/home']);
-          } else if (response.user.is_student) {
+          } else if (response.user.role === 'student') {
             console.log('Navigating to student dashboard');
             this.router.navigate(['/student-dashboard']);
-          } else {
+          } else if (response.user.role === 'teacher') {
             console.log('Navigating to teacher dashboard');
             this.router.navigate(['/teacher-dashboard']);
+          } else if (response.user.role === 'admin') {
+            console.log('Navigating to admin dashboard');
+            this.router.navigate(['/admin-dashboard']);
+          } else {
+            console.log('Unknown role, navigating to home');
+            this.router.navigate(['/home']);
           }
         }, 1000);
       },

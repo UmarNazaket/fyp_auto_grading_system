@@ -30,9 +30,9 @@ export class RegisterComponent {
 
     const username = university_id;
     const email = university_id;
-    const is_student = true;
+    const role = 'student';
 
-    this.authService.register(username, email, password, name, university_id, is_student).subscribe({
+    this.authService.register(username, email, password, name, university_id, role).subscribe({
       next: data => {
         console.log(data);
         this.isSuccessful = true;

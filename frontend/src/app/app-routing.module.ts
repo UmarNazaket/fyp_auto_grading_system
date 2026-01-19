@@ -21,6 +21,7 @@ import { StudentAssignmentComponent } from './components/student-assignments/stu
 import { AssignmentManagementComponent } from './components/assignment-management/assignment-management.component';
 
 import { AssignmentSubmissionsComponent } from './components/assignment-submissions/assignment-submissions.component';
+import { AdminDashboardComponent } from './admin-dashboard/admin-dashboard.component';
 
 const routes: Routes = [
   { path: 'home', component: HomeComponent },
@@ -43,6 +44,7 @@ const routes: Routes = [
   { path: 'assignments/:id', component: StudentAssignmentComponent }, // if you need individual assignment
   { path: 'assignment-management', component: AssignmentManagementComponent },
   { path: 'assignment-submissions/:id', component: AssignmentSubmissionsComponent },
+  { path: 'admin-dashboard', component: AdminDashboardComponent },
 ]
 
 @NgModule({

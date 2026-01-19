@@ -1,0 +1,419 @@
+<div class="admin-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>Admin Panel</h2>
+        </div>
+        <nav class="sidebar-nav">
+            <button [class.active]="activeTab === 'dashboard'" (click)="switchTab('dashboard')">
+                <span class="icon">📊</span> Dashboard
+            </button>
+            <button [class.active]="activeTab === 'teachers'" (click)="switchTab('teachers')">
+                <span class="icon">👨‍🏫</span> Teachers
+            </button>
+            <button [class.active]="activeTab === 'students'" (click)="switchTab('students')">
+                <span class="icon">👨‍🎓</span> Students
+            </button>
+            <button [class.active]="activeTab === 'subjects'" (click)="switchTab('subjects')">
+                <span class="icon">📚</span> Subjects
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" (click)="logout()">
+                <span class="icon">🚪</span> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+        <!-- Message Toast -->
+        <div class="toast" [class.show]="message" [class.success]="messageType === 'success'"
+            [class.error]="messageType === 'error'">
+            {{ message }}
+        </div>
+
+        <!-- Loading overlay -->
+        <div class="loading-overlay" *ngIf="loading">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <section *ngIf="activeTab === 'dashboard'" class="tab-content dashboard-tab">
+            <h1>Dashboard Overview</h1>
+
+            <div class="dashboard-sections">
+                <!-- Teachers Section -->
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon teachers">👨‍🏫</span>
+                            <div>
+                                <h2>Teachers</h2>
+                                <p class="total-count">{{ stats.totalTeachers }} total</p>
+                            </div>
+                        </div>
+                        <button class="view-all-btn" (click)="switchTab('teachers')">View All →</button>
+                    </div>
+                    <div class="section-content">
+                        <div class="preview-list">
+                            <div class="preview-item" *ngFor="let teacher of latestTeachers">
+                                <div class="preview-avatar">{{ teacher.name.charAt(0) }}</div>
+                                <div class="preview-info">
+                                    <h4>{{ teacher.name }}</h4>
+                                    <p>{{ teacher.email }}</p>
+                                </div>
+                                <span class="preview-badge">{{ teacher.subjects_count }} subjects</span>
+                            </div>
+                            <div class="preview-empty" *ngIf="latestTeachers.length === 0">
+                                No teachers yet
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Section -->
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon students">👨‍🎓</span>
+                            <div>
+                                <h2>Students</h2>
+                                <p class="total-count">{{ stats.totalStudents }} total</p>
+                            </div>
+                        </div>
+                        <button class="view-all-btn" (click)="switchTab('students')">View All →</button>
+                    </div>
+                    <div class="section-content">
+                        <div class="preview-list">
+                            <div class="preview-item" *ngFor="let student of latestStudents">
+                                <div class="preview-avatar student">{{ student.name.charAt(0) }}</div>
+                                <div class="preview-info">
+                                    <h4>{{ student.name }}</h4>
+                                    <p>{{ student.university_id }}</p>
+                                </div>
+                                <span class="preview-badge">{{ student.enrolled_subjects_count }} enrolled</span>
+                            </div>
+                            <div class="preview-empty" *ngIf="latestStudents.length === 0">
+                                No students yet
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subjects Section -->
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon subjects">📚</span>
+                            <div>
+                                <h2>Subjects</h2>
+                                <p class="total-count">{{ stats.totalSubjects }} total</p>
+                            </div>
+                        </div>
+                        <button class="view-all-btn" (click)="switchTab('subjects')">View All →</button>
+                    </div>
+                    <div class="section-content">
+                        <div class="preview-list">
+                            <div class="preview-item" *ngFor="let subject of latestSubjects">
+                                <div class="preview-avatar subject">{{ subject.code.charAt(0) }}</div>
+                                <div class="preview-info">
+                                    <h4>{{ subject.name }}</h4>
+                                    <p>{{ subject.code }}</p>
+                                </div>
+                                <span class="preview-badge">{{ subject.credits }} credits</span>
+                            </div>
+                            <div class="preview-empty" *ngIf="latestSubjects.length === 0">
+                                No subjects yet
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Teachers Tab -->
+        <section *ngIf="activeTab === 'teachers'" class="tab-content">
+            <div class="tab-header">
+                <h1>Teacher Management</h1>
+                <button class="primary-btn" (click)="openAddTeacherModal()">+ Add Teacher</button>
+            </div>
+
+            <div class="search-bar">
+                <input type="text" [(ngModel)]="teacherSearch" placeholder="Search teachers..."
+                    (keyup.enter)="searchTeachers()">
+                <button (click)="searchTeachers()">Search</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Teacher ID</th>
+                            <th>Subjects</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let teacher of teachers">
+                            <td>{{ teacher.name }}</td>
+                            <td>{{ teacher.email }}</td>
+                            <td>{{ teacher.university_id }}</td>
+                            <td>{{ teacher.subjects_count }} subjects</td>
+                            <td class="actions">
+                                <button class="action-btn subjects" (click)="openTeacherSubjectsModal(teacher)"
+                                    title="Manage Subjects">📚</button>
+                                <button class="action-btn delete" (click)="deleteTeacher(teacher)"
+                                    title="Delete">🗑️</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="teachers.length === 0">
+                            <td colspan="5" class="no-data">No teachers found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination" *ngIf="teacherTotalPages > 1">
+                <button [disabled]="teacherPage === 1" (click)="teacherPageChange(-1)">Previous</button>
+                <span>Page {{ teacherPage }} of {{ teacherTotalPages }}</span>
+                <button [disabled]="teacherPage === teacherTotalPages" (click)="teacherPageChange(1)">Next</button>
+            </div>
+        </section>
+
+        <!-- Students Tab -->
+        <section *ngIf="activeTab === 'students'" class="tab-content">
+            <div class="tab-header">
+                <h1>Student Management</h1>
+            </div>
+
+            <div class="search-bar">
+                <input type="text" [(ngModel)]="studentSearch" placeholder="Search students..."
+                    (keyup.enter)="searchStudents()">
+                <button (click)="searchStudents()">Search</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>University ID</th>
+                            <th>Enrolled Subjects</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let student of students">
+                            <td>{{ student.name }}</td>
+                            <td>{{ student.email }}</td>
+                            <td>{{ student.university_id }}</td>
+                            <td>{{ student.enrolled_subjects_count }} subjects</td>
+                            <td class="actions">
+                                <button class="action-btn subjects" (click)="openStudentSubjectsModal(student)"
+                                    title="Manage Enrollments">📚</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="students.length === 0">
+                            <td colspan="5" class="no-data">No students found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination" *ngIf="studentTotalPages > 1">
+                <button [disabled]="studentPage === 1" (click)="studentPageChange(-1)">Previous</button>
+                <span>Page {{ studentPage }} of {{ studentTotalPages }}</span>
+                <button [disabled]="studentPage === studentTotalPages" (click)="studentPageChange(1)">Next</button>
+            </div>
+        </section>
+
+        <!-- Subjects Tab -->
+        <section *ngIf="activeTab === 'subjects'" class="tab-content">
+            <div class="tab-header">
+                <h1>Subject Management</h1>
+                <button class="primary-btn" (click)="openAddSubjectModal()">+ Add Subject</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Code</th>
+                            <th>Credits</th>
+                            <th>Teachers</th>
+                            <th>Students</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let subject of subjects">
+                            <td>{{ subject.name }}</td>
+                            <td>{{ subject.code }}</td>
+                            <td>{{ subject.credits }}</td>
+                            <td>{{ subject.teachers_count }}</td>
+                            <td>{{ subject.students_count }}</td>
+                            <td class="actions">
+                                <button class="action-btn delete" (click)="deleteSubject(subject)"
+                                    title="Delete">🗑️</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="subjects.length === 0">
+                            <td colspan="6" class="no-data">No subjects found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Add Teacher Modal -->
+<div class="modal-overlay" *ngIf="showAddTeacherModal" (click)="closeAddTeacherModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2>Add New Teacher</h2>
+            <button class="close-btn" (click)="closeAddTeacherModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" [(ngModel)]="newTeacher.name" placeholder="Enter full name">
+            </div>
+            <div class="form-group">
+                <label>Email *</label>
+                <input type="email" [(ngModel)]="newTeacher.email" placeholder="Enter email">
+            </div>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" [(ngModel)]="newTeacher.username" placeholder="Enter username">
+            </div>
+            <div class="form-group">
+                <label>Teacher ID *</label>
+                <input type="text" [(ngModel)]="newTeacher.university_id" placeholder="Enter teacher ID">
+            </div>
+            <div class="form-group">
+                <label>Password *</label>
+                <input type="password" [(ngModel)]="newTeacher.password" placeholder="Enter password">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="cancel-btn" (click)="closeAddTeacherModal()">Cancel</button>
+            <button class="primary-btn" (click)="createTeacher()">Create Teacher</button>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher Subjects Modal -->
+<div class="modal-overlay" *ngIf="showTeacherSubjectsModal" (click)="closeTeacherSubjectsModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2>Manage Subjects - {{ selectedTeacher?.name }}</h2>
+            <button class="close-btn" (click)="closeTeacherSubjectsModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="assign-section">
+                <h3>Assign New Subject</h3>
+                <div class="assign-row">
+                    <select [(ngModel)]="selectedSubjectId">
+                        <option [ngValue]="null">Select a subject</option>
+                        <option *ngFor="let subject of availableSubjectsForTeacher" [ngValue]="subject.id">{{
+                            subject.name }} ({{
+                            subject.code }})</option>
+                    </select>
+                    <button class="primary-btn" (click)="assignSubjectToTeacher()"
+                        [disabled]="!selectedSubjectId">Assign</button>
+                </div>
+            </div>
+
+            <div class="current-subjects">
+                <h3>Assigned Subjects</h3>
+                <div class="subject-list">
+                    <div class="subject-item" *ngFor="let subject of teacherSubjects">
+                        <span>{{ subject.name }} ({{ subject.code }})</span>
+                        <button class="remove-btn" (click)="unassignSubjectFromTeacher(subject.id)">Remove</button>
+                    </div>
+                    <p *ngIf="teacherSubjects.length === 0" class="no-data">No subjects assigned</p>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="cancel-btn" (click)="closeTeacherSubjectsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Student Subjects Modal -->
+<div class="modal-overlay" *ngIf="showStudentSubjectsModal" (click)="closeStudentSubjectsModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2>Manage Enrollments - {{ selectedStudent?.name }}</h2>
+            <button class="close-btn" (click)="closeStudentSubjectsModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="assign-section">
+                <h3>Enroll in Subject</h3>
+                <div class="assign-row">
+                    <select [(ngModel)]="selectedSubjectId">
+                        <option [ngValue]="null">Select a subject</option>
+                        <option *ngFor="let subject of availableSubjectsForStudent" [ngValue]="subject.id">{{
+                            subject.name }} ({{
+                            subject.code }})</option>
+                    </select>
+                    <button class="primary-btn" (click)="enrollStudent()"
+                        [disabled]="!selectedSubjectId">Enroll</button>
+                </div>
+            </div>
+
+            <div class="current-subjects">
+                <h3>Enrolled Subjects</h3>
+                <div class="subject-list">
+                    <div class="subject-item" *ngFor="let enrollment of studentEnrollments">
+                        <span>{{ enrollment.name }} ({{ enrollment.code }})</span>
+                        <button class="remove-btn" (click)="unenrollStudent(enrollment.id)">Unenroll</button>
+                    </div>
+                    <p *ngIf="studentEnrollments.length === 0" class="no-data">No subjects enrolled</p>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="cancel-btn" (click)="closeStudentSubjectsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal-overlay" *ngIf="showAddSubjectModal" (click)="closeAddSubjectModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2>Add New Subject</h2>
+            <button class="close-btn" (click)="closeAddSubjectModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Subject Name *</label>
+                <input type="text" [(ngModel)]="newSubject.name" placeholder="Enter subject name">
+            </div>
+            <div class="form-group">
+                <label>Subject Code *</label>
+                <input type="text" [(ngModel)]="newSubject.code" placeholder="e.g., CS101">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea [(ngModel)]="newSubject.description" placeholder="Enter description"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Credits</label>
+                <input type="number" [(ngModel)]="newSubject.credits" min="1" max="6">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="cancel-btn" (click)="closeAddSubjectModal()">Cancel</button>
+            <button class="primary-btn" (click)="createSubject()">Create Subject</button>
+        </div>
+    </div>
+</div>

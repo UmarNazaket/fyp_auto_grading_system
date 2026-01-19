@@ -12,7 +12,7 @@ const httpOptions = {
   providedIn: 'root',
 })
 export class AuthService {
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   login(username: string, password: string): Observable<any> {
     return this.http.post(
@@ -25,7 +25,7 @@ export class AuthService {
     );
   }
 
-  register(username: string, email: string, password: string, name: string, university_id: string, is_student: boolean): Observable<any> {
+  register(username: string, email: string, password: string, name: string, university_id: string, role: string = 'student'): Observable<any> {
     return this.http.post(
       AUTH_API + 'register',
       {
@@ -34,13 +34,13 @@ export class AuthService {
         password,
         name,
         university_id,
-        is_student
+        role
       },
       httpOptions
     );
   }
 
   logout(): Observable<any> {
-    return this.http.post(AUTH_API + 'signout', { }, httpOptions);
+    return this.http.post(AUTH_API + 'signout', {}, httpOptions);
   }
 }
